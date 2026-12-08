@@ -17,7 +17,7 @@ button br{display:none}button{font:inherit;font-size:.6rem;padding:5px 0;border:
 button.on{background:#8fe08f}button:active{transform:translateY(3px);box-shadow:none}
 #versionTag{font-size:11px;font-weight:bold;letter-spacing:1px;padding:4px 9px;margin:4px auto 2px;border:2px solid #2a2140;border-radius:4px;background:#f6bd6b;color:#2a2140;box-shadow:0 2px 0 #2a2140}
 </style></head><body>
-<div id="versionTag">CULOGORDO · V8 · GATO ARTICULADO</div><canvas id="c"></canvas>
+<div id="versionTag">CULOGORDO · V9 · PATAS ORGÁNICAS</div><canvas id="c"></canvas>
 <div id="hud"></div>
 <div id="bt">
 <button id="bF">🍗<br>Comer</button><button id="bB">✨<br>Peinar</button><button id="bL">🚽<br>Arenero</button><button id="bS">🛏<br>Dormir</button>
@@ -62,24 +62,36 @@ else if(hI===5){ov(6,7,14,4,'#3c3c45');ov(10,3,6,5,'#3c3c45');ov(12,1,2,3,'#ffd2
 else if(hI===6){ov(8,4,12,3,'#d62f3f');ov(11,1,6,4,'#d62f3f');ov(13,2,2,2,'#fff')}
 X.restore()}
 // Extremidades articuladas: hombros, codos, corvejones y patas con movimiento independiente.
-function drawLimb(x,y,swing,bend,frontLeg){
- const L=cur.sy,reach=frontLeg?10:9,foot=frontLeg?20:18;
- X.save();X.translate(x,y);X.rotate(swing);
- X.lineCap='round';X.lineJoin='round';
- X.strokeStyle='#4a2410';X.lineWidth=5;X.beginPath();X.moveTo(0,0);X.lineTo(bend,reach*L);X.lineTo(bend+swing*2,foot*L);X.stroke();
- X.strokeStyle='#d98a45';X.lineWidth=3;X.beginPath();X.moveTo(0,0);X.lineTo(bend,reach*L);X.lineTo(bend+swing*2,foot*L);X.stroke();
- X.fillStyle='#d98a45';X.fillRect(bend+swing*2-2,foot*L-1,5,4);
- X.fillStyle='#4a2410';X.fillRect(bend+swing*2-1,foot*L+2,1,1);X.fillRect(bend+swing*2+2,foot*L+2,1,1);
- X.restore()
+// Patas orgánicas por capas: segmentos con volumen, articulaciones redondeadas y patas.
+function limbCapsule(ax,ay,bx,by,width,color){
+ const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1,nx=-dy/len*width/2,ny=dx/len*width/2;
+ X.beginPath();X.moveTo(ax+nx,ay+ny);X.lineTo(bx+nx,by+ny);X.quadraticCurveTo(bx+dx/len*width*.55,by+dy/len*width*.55,bx-nx,by-ny);X.lineTo(ax-nx,ay-ny);X.quadraticCurveTo(ax-dx/len*width*.55,ay-dy/len*width*.55,ax+nx,ay+ny);X.closePath();X.fillStyle=color;X.fill();
+ X.beginPath();X.arc(ax,ay,width/2,0,Math.PI*2);X.arc(bx,by,width/2,0,Math.PI*2);X.fill();
 }
-function limbs(){
- const s=cat.state,walk=s==='walk',crouch=s==='crouch'||s==='eat'||s==='litter',roll=s==='roll',play=s==='play'||s==='pounce'||s==='swat';
- const phase=tick/3,base=YB+cur.dy-32*cur.sy;
- const swing=(p)=>walk?Math.sin(phase+p)*.62:roll?Math.sin(tick/4+p)*1.15:play?Math.sin(tick/2.5+p)*.78:crouch?-.42:Math.sin(tick/18+p)*.07;
+function drawLimb(x,anchorY,phase,front,side){
+ const st=cat.state,walk=st==='walk',crouch=st==='crouch'||st==='eat'||st==='litter',roll=st==='roll',play=st==='play'||st==='pounce'||st==='swat';
+ const stride=walk?Math.sin(phase)*5:roll?Math.sin(tick/4+phase)*7:play?Math.sin(tick/2.5+phase)*5:0;
+ const tuck=crouch?5:0,lift=play?Math.max(0,Math.sin(tick/2.5+phase))*3:0;
+ const hip={x,y:anchorY},knee={x:x+(front?side:side*2)+stride*.38,y:anchorY+12-tuck-lift};
+ const ankle={x:x+stride+(front?-side:side*2),y:anchorY+27-tuck-lift};
+ limbCapsule(hip.x,hip.y,knee.x,knee.y,8,'#4a2410');
+ limbCapsule(hip.x,hip.y,knee.x,knee.y,5.5,'#d98a45');
+ limbCapsule(knee.x,knee.y,ankle.x,ankle.y,7,'#4a2410');
+ limbCapsule(knee.x,knee.y,ankle.x,ankle.y,4.8,'#d98a45');
+ X.fillStyle='#4a2410';X.beginPath();X.ellipse(ankle.x+side*.8,ankle.y+1,4.2,2.8,0,0,Math.PI*2);X.fill();
+ X.fillStyle='#d98a45';X.beginPath();X.ellipse(ankle.x+side*.8,ankle.y,3.2,2,0,0,Math.PI*2);X.fill();
+}
+function limbs(layer){
+ const back=layer==='rear',phase=tick/3,base=YB+cur.dy;
  X.save();X.translate(Math.round(cat.x),0);X.scale(cat.fl*cur.sx,1);
- drawLimb(-15,base+5,swing(0),crouch?4:1,false);drawLimb(14,base+5,swing(Math.PI),crouch?4:1,false);
- drawLimb(-8,base,swing(Math.PI),crouch?3:0,true);drawLimb(8,base,swing(0),crouch?3:0,true);
- X.restore()
+ if(back){
+  drawLimb(-14,base-31*cur.sy,phase,false,-1);
+  drawLimb(14,base-31*cur.sy,phase+Math.PI,false,1);
+ }else{
+  drawLimb(-8,base-36*cur.sy,phase+Math.PI,true,-1);
+  drawLimb(8,base-36*cur.sy,phase,true,1);
+ }
+ X.restore();
 }
 function tail(){const c=cat,s=c.state,t=tick;let a0=-.25,cv_=.11,sp=.07,am=.22,th=4;
 if(s==='happy'||s==='knead'){a0=-.9;sp=.14;am=.12}else if(Date.now()<c.ign){a0=-.3;sp=.4;am=.5}else if(s==='startle'){a0=-1.1;am=.05;th=6}else if(s==='sleep'){a0=.35;cv_=-.05;am=.05;sp=.03}else if(s==='eat'||s==='litter'||s==='sniff')a0=-.5;
@@ -107,7 +119,7 @@ const heart=(x,y)=>HB.forEach((row,j)=>{for(let i=0;i<5;i++)if(row[i]==='1')f('#
 const add=(x,y,k,vy=-.5)=>P.push({x,y,vy,l:50,k});
 const txt=(x,y,t)=>P.push({x,y,vy:-.3,l:60,k:'t',t});
 const say=(e,n=70)=>{cat.emoji=e;cat.bub=n};
-function draw(){const n=night();scene(n);tail();sprite();limbs();front();toyDraw();
+function draw(){const n=night();scene(n);tail();limbs('rear');sprite();limbs('front');front();toyDraw();
 P.forEach(p=>{if(p.k==='h')heart(p.x,p.y);else if(p.k==='s'){f('#fff',p.x,p.y-1,1,3);f('#fff',p.x-1,p.y,3,1)}else{X.font='bold 7px monospace';X.fillStyle='#fff';X.strokeStyle='#2a2140';X.lineWidth=2;X.strokeText(p.t||'z',p.x,p.y);X.fillText(p.t||'z',p.x,p.y)}});
 if(n)f('rgba(20,20,90,.35)',0,0,W,H);
 X.font='bold 6px monospace';X.fillStyle='#fff';X.fillText(lab,46,7);
