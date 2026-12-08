@@ -8,7 +8,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:"Courier New",monospace;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-canvas{width:min(100vw,calc((100dvh - 176px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*.5333));aspect-ratio:80/150;height:auto;image-rendering:pixelated;border:3px solid #2a2140;border-radius:6px;box-shadow:0 0 0 3px #e8903c;touch-action:none;background:#000}
+canvas{width:min(100vw,calc((100dvh - 216px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*.5333));aspect-ratio:80/150;height:auto;image-rendering:pixelated;border:3px solid #2a2140;border-radius:6px;box-shadow:0 0 0 3px #e8903c;touch-action:none;background:#000}
 #hud,#bt{width:min(96vw,420px);display:grid;gap:5px}
 #hud{grid-template-columns:repeat(5,1fr);margin:10px 0 6px}
 #bt{grid-template-columns:repeat(4,1fr)}
@@ -21,7 +21,7 @@ button.on{background:#8fe08f}button:active{transform:translateY(3px);box-shadow:
 <div id="hud"></div>
 <div id="bt">
 <button id="bF">🍗<br>Comer</button><button id="bB">✨<br>Peinar</button><button id="bL">🚽<br>Arenero</button><button id="bS">🛏<br>Dormir</button>
-<button id="bR">🔄<br>Girar</button><button id="bO">👃<br>Oler</button><button id="bC">📢<br>CuloGordo</button><button id="bT">🌓<br>Auto</button><button id="bY">🧶<br>Ovillo</button><button id="bW">🎣<br>Caña</button><button id="bP">🐈<br>Color</button><button id="bH">👒<br>Gorro</button><button id="bK">👕<br>Ropa</button><button id="bD">🧸<br>Juguetes</button><button id="bI">🧠<br>IA: sí</button></div>
+<button id="bR">🔄<br>Girar</button><button id="bO">👃<br>Oler</button><button id="bC">📢<br>CuloGordo</button><button id="bT">🌓<br>Auto</button><button id="bY">🧶<br>Ovillo</button><button id="bW">🎣<br>Caña</button><button id="bP">🐈<br>Color</button><button id="bH">👒<br>Gorro</button><button id="bK">👕<br>Ropa</button><button id="bD">🧸<br>Juguetes</button><button id="bI">🧠<br>IA: sí</button><button id="bQ">🐾<br>Agacharse</button><button id="bG">💗<br>Jugar</button></div>
 <script>
 const $=s=>document.querySelector(s),W=80,H=150,cv=$('#c'),X=cv.getContext('2d');cv.width=W;cv.height=H;X.imageSmoothingEnabled=false;
 const f=(c,x,y,w,h)=>{X.fillStyle=c;X.fillRect(Math.round(x),Math.round(y),w,h)};
@@ -31,13 +31,14 @@ const S={food:70,love:50,clean:60,litter:80,energy:80};
 const cat={x:38,fl:1,state:'idle',goal:null,timer:0,bub:0,emoji:'',cool:3,noSleep:0,ign:0,spd:.6,lk:0,bx:0,bt:0,rf:1,lastTouch:0,lastPounce:0};
 const cur={sx:1,sy:1,lean:0,hx:0,hy:0,ht:0,dy:0};
 let imgS=null,skinImg=null,skinI=0,hI=0,sI=0,toyI=0,aiOn=true,ball=null,wand=null,wandOn=false,ballOn=false,tick=0,bowl=false,brush=false,tmode=0,ptr=null,down=false,P=[],ctx=null,item=null,EY=0,EM=0,lab='';
-const TS=['eat','litter','happy','sniff','flehmen','groom','yawn','stretch','knead','roll','startle','pounce','hold','swat'],GOOD=['idle','walk','happy','groom','yawn','stretch'];
+const TS=['eat','litter','happy','crouch','play','sniff','flehmen','groom','yawn','stretch','knead','roll','startle','pounce','hold','swat'],GOOD=['idle','walk','happy','groom','yawn','stretch'];
 const YB=132,rnd=Math.random;
 // audio
 function ac(){if(!ctx){try{ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==='suspended')ctx.resume();return ctx}
 function beep(fr,d,v=.07,sl=0,dl=0){const c=ac();if(!c)return;const t=c.currentTime+dl,o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.setValueAtTime(fr,t);if(sl)o.frequency.linearRampToValueAtTime(fr+sl,t+d);g.gain.setValueAtTime(v,t);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d)}
 const meow=(p=1)=>{const c=ac();if(!c)return;const t=c.currentTime,o=c.createOscillator(),v=c.createOscillator(),vg=c.createGain(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(480*p,t);o.frequency.linearRampToValueAtTime(760*p,t+.18);o.frequency.linearRampToValueAtTime(520*p,t+.5);v.frequency.value=14;vg.gain.value=14;v.connect(vg);vg.connect(o.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.06);g.gain.linearRampToValueAtTime(0,t+.55);o.connect(g);g.connect(c.destination);o.start(t);v.start(t);o.stop(t+.6);v.stop(t+.6)};
 const chirp=()=>{beep(700,.07,.06,250);beep(950,.08,.06,200,.09)};
+const trill=()=>{const c=ac();if(!c)return;const t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(980,t+.16);o.frequency.exponentialRampToValueAtTime(620,t+.34);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.075,t+.04);g.gain.linearRampToValueAtTime(.001,t+.38);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.4)};
 const purr=(d=1.2)=>{const c=ac();if(!c)return;const t=c.currentTime,o=c.createOscillator(),l=c.createOscillator(),lg=c.createGain(),g=c.createGain(),fl=c.createBiquadFilter();o.type='sawtooth';o.frequency.value=48;l.frequency.value=24;lg.gain.value=.15;fl.type='lowpass';fl.frequency.value=240;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.15);g.gain.linearRampToValueAtTime(0,t+d);l.connect(lg);lg.connect(g.gain);o.connect(fl);fl.connect(g);g.connect(c.destination);o.start(t);l.start(t);o.stop(t+d);l.stop(t+d)};
 // sprite render (photo cat, layered: body rows 32+, head rows 0-36)
 function sprite(){const c=cat,Wd=48,Ht=88,sy=cur.sy,top=YB+cur.dy-Ht*sy,fl=c.fl*c.rf;
@@ -60,6 +61,26 @@ else if(hI===4){ov(8,3,10,3,'#5b4636');ov(5,5,16,3,'#b77b3f');ov(12,1,3,3,'#fff'
 else if(hI===5){ov(6,7,14,4,'#3c3c45');ov(10,3,6,5,'#3c3c45');ov(12,1,2,3,'#ffd23a')}
 else if(hI===6){ov(8,4,12,3,'#d62f3f');ov(11,1,6,4,'#d62f3f');ov(13,2,2,2,'#fff')}
 X.restore()}
+// Extremidades articuladas: hombros, codos, corvejones y patas con movimiento independiente.
+function drawLimb(x,y,swing,bend,frontLeg){
+ const L=cur.sy,reach=frontLeg?10:9,foot=frontLeg?20:18;
+ X.save();X.translate(x,y);X.rotate(swing);
+ X.lineCap='round';X.lineJoin='round';
+ X.strokeStyle='#4a2410';X.lineWidth=5;X.beginPath();X.moveTo(0,0);X.lineTo(bend,reach*L);X.lineTo(bend+swing*2,foot*L);X.stroke();
+ X.strokeStyle='#d98a45';X.lineWidth=3;X.beginPath();X.moveTo(0,0);X.lineTo(bend,reach*L);X.lineTo(bend+swing*2,foot*L);X.stroke();
+ X.fillStyle='#d98a45';X.fillRect(bend+swing*2-2,foot*L-1,5,4);
+ X.fillStyle='#4a2410';X.fillRect(bend+swing*2-1,foot*L+2,1,1);X.fillRect(bend+swing*2+2,foot*L+2,1,1);
+ X.restore()
+}
+function limbs(){
+ const s=cat.state,walk=s==='walk',crouch=s==='crouch'||s==='eat'||s==='litter',roll=s==='roll',play=s==='play'||s==='pounce'||s==='swat';
+ const phase=tick/3,base=YB+cur.dy-32*cur.sy;
+ const swing=(p)=>walk?Math.sin(phase+p)*.62:roll?Math.sin(tick/4+p)*1.15:play?Math.sin(tick/2.5+p)*.78:crouch?-.42:Math.sin(tick/18+p)*.07;
+ X.save();X.translate(Math.round(cat.x),0);X.scale(cat.fl*cur.sx,1);
+ drawLimb(-15,base+5,swing(0),crouch?4:1,false);drawLimb(14,base+5,swing(Math.PI),crouch?4:1,false);
+ drawLimb(-8,base,swing(Math.PI),crouch?3:0,true);drawLimb(8,base,swing(0),crouch?3:0,true);
+ X.restore()
+}
 function tail(){const c=cat,s=c.state,t=tick;let a0=-.25,cv_=.11,sp=.07,am=.22,th=4;
 if(s==='happy'||s==='knead'){a0=-.9;sp=.14;am=.12}else if(Date.now()<c.ign){a0=-.3;sp=.4;am=.5}else if(s==='startle'){a0=-1.1;am=.05;th=6}else if(s==='sleep'){a0=.35;cv_=-.05;am=.05;sp=.03}else if(s==='eat'||s==='litter'||s==='sniff')a0=-.5;
 let x=c.x+c.fl*18,y=YB-12+cur.dy;const pts=[];
@@ -86,7 +107,7 @@ const heart=(x,y)=>HB.forEach((row,j)=>{for(let i=0;i<5;i++)if(row[i]==='1')f('#
 const add=(x,y,k,vy=-.5)=>P.push({x,y,vy,l:50,k});
 const txt=(x,y,t)=>P.push({x,y,vy:-.3,l:60,k:'t',t});
 const say=(e,n=70)=>{cat.emoji=e;cat.bub=n};
-function draw(){const n=night();scene(n);tail();sprite();front();toyDraw();
+function draw(){const n=night();scene(n);tail();sprite();limbs();front();toyDraw();
 P.forEach(p=>{if(p.k==='h')heart(p.x,p.y);else if(p.k==='s'){f('#fff',p.x,p.y-1,1,3);f('#fff',p.x-1,p.y,3,1)}else{X.font='bold 7px monospace';X.fillStyle='#fff';X.strokeStyle='#2a2140';X.lineWidth=2;X.strokeText(p.t||'z',p.x,p.y);X.fillText(p.t||'z',p.x,p.y)}});
 if(n)f('rgba(20,20,90,.35)',0,0,W,H);
 X.font='bold 6px monospace';X.fillStyle='#fff';X.fillText(lab,46,7);
@@ -97,6 +118,8 @@ function target(){const c=cat,s=c.state,t=tick,b=Math.sin(t/20),T={sx:1,sy:1+.01
 if(s==='idle'||s==='walk'){T.hx=Math.sin(t/110)*1.2+c.lk;T.ht=Math.sin(t/170)*1.5}
 switch(s){
 case 'walk':T.sy=1+.02*Math.abs(Math.sin(t/3));T.dy=-Math.abs(Math.sin(t/3))*(c.spd>1?2:1.2);break;
+case 'crouch':T.sy=.72+.015*Math.sin(t/5);T.sx=1.13;T.hy=10;T.hx=-2;T.lean=2;T.dy=4;T.eye=2;break;
+case 'play':T.sy=.92+.05*Math.sin(t/3);T.sx=1+.04*Math.sin(t/4);T.hy=4+Math.sin(t/3)*2;T.ht=Math.sin(t/2)*2;T.dy=-Math.abs(Math.sin(t/3))*3;T.eye=2;break;
 case 'happy':T.eye=1;T.hy=-2;T.hx=c.bx+(t%4<2?.5:-.5);T.ht=2;T.sy=1+.02*Math.sin(t/3);break;
 case 'eat':T.sy=.8;T.sx=1.08;T.hy=16+((t>>3)&1)*2;T.hx=-5;T.eye=2;T.mo=(t>>3)&1?1:0;break;
 case 'litter':T.sy=.72;T.sx=1.12;T.hy=3;T.eye=2;T.dy=3;break;
@@ -119,6 +142,8 @@ function goto(x,then,sp){const c=cat;c.goal={x:Math.max(28,Math.min(50,x)),then}
 const ask=e=>{cat.emoji=e;cat.bub=90;cat.cool=8;meow()};
 function arrive(t){const c=cat;c.spd=.6;if(t==='eat'){c.fl=1;c.state='eat';c.timer=100}else if(t==='litter'){c.fl=1;c.state='litter';c.timer=100}else if(t==='sniff'){c.fl=1;c.state='sniff';c.timer=70}else if(t==='sleep'){c.state='knead';c.timer=70}else c.state='idle'}
 function finish(){const c=cat,s=c.state;
+if(s==='crouch'){c.state='idle';say('😺',35);return}
+if(s==='play'){c.state='happy';c.timer=35;S.love=Math.min(100,S.love+3);purr(.8);return}
 if(s==='pounce'){const w=wand&&wand.on,bx=w?wand.lx:(ball?ball.x:-99);
 if(Math.abs(bx-c.x)<16&&(w||(ball&&!ball.held))){S.love=Math.min(100,S.love+4);S.energy=Math.max(0,S.energy-3);chirp();txt(c.x-14,50,'¡PILLADO!');say('😼',80);hud();if(!w){ball.held=true;c.state='hold';c.timer=60;return}}else say('😅',50);
 c.state='idle';return}
@@ -130,7 +155,7 @@ if(s==='eat'){bowl=false;S.food=Math.min(100,S.food+45);S.love=Math.min(100,S.lo
 c.state='idle';hud()}
 function pet(){const c=cat;if(c.state==='roll')return;c.lastTouch=Date.now();S.love=Math.min(100,S.love+8);
 if(c.state==='sleep'){c.state='idle';c.noSleep=Date.now()+30000;ask('😾')}
-else{if(['idle','walk','happy'].includes(c.state)){c.state='happy';c.timer=45;c.bx=0}purr();for(let i=0;i<3;i++)add(c.x-12+i*9,48,'h')}hud()}
+else{if(['idle','walk','happy','crouch'].includes(c.state)){c.state='happy';c.timer=45;c.bx=0}if(rnd()<.35)trill();else purr();for(let i=0;i<3;i++)add(c.x-12+i*9,48,'h')}hud()}
 function face(p){const c=cat,rn=rnd(),fx=p.x>c.x?1:-1;
 if(rn<S.love/160+.15){c.state='happy';c.timer=60;c.bx=3*fx*c.fl;S.love=Math.min(100,S.love+6);purr();add(c.x-14,44,'h');add(c.x-5,42,'h');say('😽');hud()}
 else if(rn<.62){say('🙄');goto(c.x+(c.x>p.x?14:-14),null,1.6)}
@@ -188,10 +213,10 @@ if(wand&&wand.on){for(let i=0;i<12;i++)f('#8a5a2a',wand.fx+i*.7,wand.fy-i*1.6,2,
 const per={play:.7+rnd()*.3,cuddle:.9,lazy:.6,curious:.5+rnd()*.4},last={};
 function think(){const c=cat,n=night(),now=Date.now(),sc={},toy=(ball&&!ball.held)||(wand&&wand.on);
 sc.eat=bowl?(100-S.food)/100*1.6:(S.food<50?.2:0);sc.litter=(100-S.litter)/100*1.4;sc.sleep=((100-S.energy)/100+(n?.9:0))*per.lazy;
-sc.play=(toy?1.6:.1)*per.play*(S.energy/100+.3);sc.cuddle=(100-S.love)/100*per.cuddle*(now-c.lastTouch>20000?1:.25);
+sc.play=(toy?1.6:.1)*per.play*(S.energy/100+.3);sc.cuddle=(now-c.lastTouch>30000?.85:.18)*per.cuddle*(S.love/100+.35);
 sc.groom=(100-S.clean)/100*.9;sc.explore=.35*per.curious;sc.zoom=.12*per.play*(S.energy/100);
 let best='explore',bs=-1;for(const k in sc){const v=sc[k]*(last[k]&&now-last[k]<12000?.35:1)*(.7+rnd()*.6);if(v>bs){bs=v;best=k}}last[best]=now;
-({eat:()=>bowl?goto(29,'eat'):ask('🍗'),litter:()=>S.litter<70&&goto(50,'litter'),sleep:()=>goto(38,'sleep'),play:()=>toy?0:ask('🧶'),cuddle:()=>{ask('💗');goto(38,null)},groom:()=>{c.state='groom';c.timer=110},explore:idleDo,zoom:()=>{say('💨',40);goto(28+rnd()*22,null,1.8)}})[best]()}
+({eat:()=>bowl?goto(29,'eat'):ask('🍗'),litter:()=>S.litter<70&&goto(50,'litter'),sleep:()=>goto(38,'sleep'),play:()=>toy?0:ask('🧶'),cuddle:()=>{say('😽',85);trill();goto(38,null)},groom:()=>{c.state='groom';c.timer=110},explore:idleDo,zoom:()=>{say('💨',40);goto(28+rnd()*22,null,1.8)}})[best]()}
 function idleDo(){const c=cat,q=rnd();
 if(q<.2){c.lk=rnd()<.5?-2.5:2.5;setTimeout(()=>c.lk=0,2500)}
 else if(q<.35){const z=rnd()<.25;if(z)say('💨',40);goto(28+rnd()*22,null,z?1.8:.6)}
@@ -237,6 +262,8 @@ $('#bS').onclick=()=>{ac();goto(38,'sleep')};
 $('#bB').onclick=e=>{brush=!brush;e.currentTarget.classList.toggle('on',brush)};
 $('#bT').onclick=e=>{tmode=(tmode+1)%3;e.currentTarget.innerHTML='🌓<br>'+['Auto','Día','Noche'][tmode]};
 $('#bR').onclick=()=>{ac();if(['sleep','eat','litter','sniff','flehmen'].includes(cat.state))return;cat.state='roll';cat.timer=70};
+$('#bQ').onclick=()=>{ac();if(['sleep','eat','litter','sniff','flehmen'].includes(cat.state))return;cat.state=cat.state==='crouch'?'idle':'crouch';cat.timer=cat.state==='crouch'?115:0;purr(.35)};
+$('#bG').onclick=()=>{ac();if(['sleep','eat','litter','sniff','flehmen'].includes(cat.state))return;cat.state='play';cat.timer=145;cat.lastTouch=Date.now();say('😻',80);chirp();S.energy=Math.max(0,S.energy-2)};
 $('#bO').onclick=smell;$('#bC').onclick=callName;
 $('#bY').onclick=e=>{ballOn=!ballOn;wandOn=false;wand=null;if(!ballOn)ball=null;$('#bW').classList.remove('on');e.currentTarget.classList.toggle('on',ballOn);if(ballOn){ac();say('🧶',70);chirp()}};
 $('#bW').onclick=e=>{wandOn=!wandOn;ballOn=false;ball=null;$('#bY').classList.remove('on');if(!wandOn)wand=null;e.currentTarget.classList.toggle('on',wandOn);if(wandOn){ac();say('👀',70)}};
@@ -290,11 +317,12 @@ function cgLittleLife(){
   if(now<cgNextQuirk || cat.state!=='idle' || ballOn || wandOn)return;
   cgNextQuirk=now+18000+Math.random()*22000;
   const r=Math.random();
-  if(r<.22){cat.fl=Math.random()<.5?-1:1;say('👀',45)}
-  else if(r<.42){cat.state='stretch';cat.timer=60}
-  else if(r<.62){cat.state='groom';cat.timer=90}
-  else if(r<.78){say('💤',45);cat.state='yawn';cat.timer=50}
-  else if(r<.90){goto(29+Math.random()*20,null,.55)}
+  if(r<.18){cat.fl=Math.random()<.5?-1:1;say('😽',60);trill();goto(38,null,.5)}
+  else if(r<.34){say('💗',55);purr(.7);cat.state='happy';cat.timer=35}
+  else if(r<.52){cat.state='stretch';cat.timer=60}
+  else if(r<.68){cat.state='groom';cat.timer=90}
+  else if(r<.82){say('💤',45);cat.state='yawn';cat.timer=50}
+  else if(r<.92){goto(29+Math.random()*20,null,.55)}
   else {cat.lk=(Math.random()<.5?-1:1)*2;setTimeout(()=>cat.lk=0,1800)}
 }
 setInterval(cgLittleLife,1000);
