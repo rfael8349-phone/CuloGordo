@@ -174,10 +174,28 @@
       pool:ch.hasPool,pergola:ch.hasPergola,stream:ch.hasStream,railway:ch.hasRailway,tunnel:ch.hasTunnel,bridge:ch.hasBridge
     }};
   }
+  // Navegación básica por puentes: los arroyos no son decorativos, bloquean el paso fuera del puente.
+  function navigationStep(from,to){
+    const a=Number(from)||0,b=Number(to)||0;
+    if(Math.abs(b-a)<0.001)return b;
+    const lo=Math.min(a,b),hi=Math.max(a,b);
+    const first=Math.max(0,Math.floor(lo/CHUNK_SIZE));
+    const last=Math.max(first,Math.floor(hi/CHUNK_SIZE));
+    for(let i=first;i<=last;i++){
+      const ch=chunk(i);
+      if(!ch.hasStream)continue;
+      const left=ch.start,right=ch.end;
+      const crosses=(a<left&&b>right)||(a>right&&b<left)||(a<right&&b>left)||(a>left&&b<right);
+      if(!crosses)continue;
+      const bridge=ch.start+160;
+      if(Math.abs(a-bridge)>9)return Math.max(ch.start+105,Math.min(ch.start+215,bridge));
+    }
+    return b;
+  }
   function snapshot(x,width){return {mode:modeInfo(),weather:weather(),chunk:currentChunk(x),visibleChunks:visibleChunks(x,width),terrain:terrainAt(x),seed:state.seed,chunkSize:CHUNK_SIZE}}
   function forceWeather(){const i=(WEATHER.indexOf(state.weather)+1)%WEATHER.length;transitionWeather(WEATHER[i]);return weather()}
   setInterval(tick,15000);
   setInterval(save,30000);
   addEventListener('pagehide',save);
-  window.CGCore={version:'1.1.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,terrainAt,nearestShelter,drawChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,save};
+  window.CGCore={version:'1.2.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,terrainAt,nearestShelter,navigationStep,drawChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,save};
 })();
