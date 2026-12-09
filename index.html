@@ -244,6 +244,8 @@ case 'yawn':T.hy=-4;T.eye=1;T.mo=3;T.sy=1.03;break;
 case 'stretch':T.lean=5;T.sy=1.06;T.eye=1;T.hy=-3;break;
 case 'pounce':T.sy=.85;T.lean=-4;T.hy=8+(c.timer<11?-6:0);T.dy=c.timer<11?-Math.sin(c.timer/11*Math.PI)*9:0;T.mo=c.timer<11?1:0;break;
 case 'hold':T.sy=.84;T.sx=1.08;T.hy=12;T.hx=-4;T.eye=2;T.mo=(t>>2)&1?1:0;break;
+case 'climb':T.sy=.9;T.sx=1.02;T.dy=-24+Math.sin(t/4)*2;T.lean=-2;T.hy=4;T.hx=-2;break;
+case 'perch':T.sy=.9;T.dy=-30;T.hy=3;T.hx=Math.sin(t/35);T.eye=2;break;
 case 'startle':T.dy=-Math.sin(c.timer/20*Math.PI)*12;T.sy=1.04;T.mo=1;T.lean=-3;break;case 'swat':T.sx=1.08;T.lean=-5;T.hx=-2;T.dy=-Math.sin((24-c.timer)/24*Math.PI)*4;T.eye=2;T.mo=1;break}
 if(c.bt>0){c.bt--;T.eye=1;T.hy=-1}
 if((s==='idle'||s==='walk')&&(t%130<4||t%420<28||Date.now()<c.ign))T.eye=1;
@@ -252,8 +254,9 @@ return T}
 function ac_(){}
 function goto(x,then,sp){const c=cat;c.goal={x:Math.max(12,Math.min(worldEnd-12,x)),then};c.spd=sp||.6;c.state='walk'}
 const ask=e=>{cat.emoji=e;cat.bub=90;cat.cool=8;meow()};
-function arrive(t){const c=cat;c.spd=.6;if(t==='eat'){c.fl=1;c.state='eat';c.timer=100}else if(t==='litter'){c.fl=1;c.state='litter';c.timer=100}else if(t==='sniff'){c.fl=1;c.state='sniff';c.timer=70}else if(t==='sleep'){c.state='knead';c.timer=70}else c.state='idle'}
+function arrive(t){const c=cat;c.spd=.6;if(t==='climb'){c.state='climb';c.timer=85}else if(t==='eat'){c.fl=1;c.state='eat';c.timer=100}else if(t==='litter'){c.fl=1;c.state='litter';c.timer=100}else if(t==='sniff'){c.fl=1;c.state='sniff';c.timer=70}else if(t==='sleep'){c.state='knead';c.timer=70}else c.state='idle'}
 function finish(){const c=cat,s=c.state;
+if(s==='climb'){c.state='perch';say('😼',55);purr(.45);return}
 if(s==='crouch'){c.state='idle';say('😺',35);return}
 if(s==='play'){c.state='happy';c.timer=35;S.love=Math.min(100,S.love+3);purr(.8);return}
 if(s==='pounce'){const w=wand&&wand.on,bx=w?wand.lx:(ball?ball.x:-99);
@@ -369,7 +372,7 @@ function hitU(p){const sy=cur.sy,top=YB+cur.dy-88*sy,u=Math.floor((p.x-cat.x)*ca
 if(!A||u<0||u>=48||v<0||v>=88||!A[(v*48+u)*4+3])return null;return{u,v}}
 function brushAt(p){if(!hitU(p))return;S.clean=Math.min(100,S.clean+1.3);S.love=Math.min(100,S.love+.25);cat.bt=8;if(tick%5===0){add(p.x,p.y,'s',-.3);beep(1200+rnd()*500,.03,.04)}hud()}
 cv.addEventListener('pointerdown',e=>{ac();const p=pos(e);ptr=p;down=true;if(brush){brushAt(p);return}if(wandOn){wand={on:true,fx:p.x,fy:p.y,lx:wand?wand.lx:p.x,ly:wand?wand.ly:p.y,v:0};return}if(ballOn&&!hitU(p)){ball={x:p.x,y:p.y,vx:0,vy:0,held:false,drag:true};return}
-const h=hitU(p);if(h)touch(h,p);else if(!['sleep','eat','litter','roll','sniff','flehmen'].includes(cat.state)){cat.lk=p.x<cat.x?-2.5:2.5;setTimeout(()=>cat.lk=0,2000);goto(p.x,null)}});
+const h=hitU(p);if(h)touch(h,p);else if(p.x>=355&&p.x<=385&&p.y>=65&&p.y<=132){goto(370,'climb',.75)}else if(!['sleep','eat','litter','roll','sniff','flehmen'].includes(cat.state)){cat.lk=p.x<cat.x?-2.5:2.5;setTimeout(()=>cat.lk=0,2000);goto(p.x,null)}});
 cv.addEventListener('pointermove',e=>{ptr=pos(e);if(brush&&down)brushAt(ptr);if(wand&&wand.on){wand.fx=ptr.x;wand.fy=ptr.y}if(ball&&ball.drag){ball.vx=(ptr.x-ball.x)*.7;ball.vy=(ptr.y-ball.y)*.7;ball.x=ptr.x;ball.y=ptr.y}});
 cv.addEventListener('pointerleave',()=>ptr=null);addEventListener('pointerup',()=>{down=false;if(wand)wand.on=false;if(ball)ball.drag=false});
 $('#bF').onclick=()=>{ac();if(S.food>90){say('🙅',60);return}bowl=true;goto(29,'eat')};
