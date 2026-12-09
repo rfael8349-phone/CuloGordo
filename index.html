@@ -245,7 +245,8 @@ function scene(n){
   }
  }
  // Terreno modular: renderiza solo los chunks cercanos a la cámara.
- if(window.CGCore&&CGCore.drawChunks)CGCore.drawChunks(X,cameraX,W,n,tick);\n // Dos arroyos estacionales encajados entre vegetación y pequeños puentes.
+ if(window.CGCore&&CGCore.drawChunks)CGCore.drawChunks(X,cameraX,W,n,tick);
+ // Dos arroyos estacionales encajados entre vegetación y pequeños puentes.
  for(const sx of [1120,3260]){
   if(sx>cameraX-45&&sx<cameraX+W+45){
    f(n?'#625d4e':'#8e8067',sx-19,99,38,49);
