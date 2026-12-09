@@ -192,9 +192,31 @@ const worldEnd=5200,doorX=76;
 function scene(n){
  const start=Math.floor(cameraX/80)*80-80,end=cameraX+W+100;
  f(n?'#17213b':'#83c8ed',start,0,end-start,92);f(n?'#27334a':'#a8d7e8',start,65,end-start,18);
- for(let x=start-((start%120)+120)%120;x<end;x+=120){
-  f(n?'#34435a':'#8ca7a1',x+8,43,38,38);f(n?'#526078':'#d7c7ae',x+4,50,45,36);
-  f(n?'#28364c':'#b96f55',x,45,54,9);f(n?'#64728a':'#f0d7b6',x+14,58,9,15);f(n?'#23334b':'#7b9b9b',x+31,58,11,10);
+ // Lomas suaves y casas blancas de barrio residencial mediterráneo.
+ f(n?'#263b50':'#a7c7b1',start,28,end-start,42);
+ for(let x=start-((start%205)+205)%205;x<end;x+=205){
+  const seed=Math.abs(Math.sin(Math.floor(x/205)*12.73));
+  const w=43+Math.floor(seed*15),h=27+Math.floor(seed*10),y=58-h;
+  // Villa encalada, tejado de teja y sombra lateral.
+  f(n?'#8a8b91':'#c8c0ad',x+3,y+5,w,h);
+  f(n?'#d4d0c8':'#fff0d9',x,y,w,h);
+  f(n?'#596879':'#f4e8d2',x+2,y+2,w-5,h-3);
+  f(n?'#604b48':'#b85f43',x-2,y-2,w+4,5);
+  for(let tx=x;tx<x+w;tx+=7)f(n?'#765b53':'#d27a55',tx,y-1,4,2);
+  // Ventanas con contraventanas variadas.
+  const wy=y+9;
+  f(n?'#26384c':'#8ec5d5',x+7,wy,8,8);f(n?'#aab5bd':'#fff7e8',x+6,wy-1,10,2);
+  f(n?'#465d59':'#477b67',x+5,wy,2,9);f(n?'#465d59':'#477b67',x+15,wy,2,9);
+  f(n?'#26384c':'#8ec5d5',x+w-17,wy,8,8);f(n?'#aab5bd':'#fff7e8',x+w-18,wy-1,10,2);
+  f(n?'#465d59':'#477b67',x+w-19,wy,2,9);f(n?'#465d59':'#477b67',x+w-9,wy,2,9);
+  // Puerta, escalón, balcón y macetas.
+  f(n?'#553d36':'#956044',x+Math.floor(w/2)-4,y+h-12,8,12);
+  f(n?'#d0b38b':'#e5cda8',x+Math.floor(w/2)-6,y+h,12,2);
+  if(seed>.35){f(n?'#6c7880':'#b9b3a5',x+5,y+h-13,12,2);f(n?'#6c7880':'#b9b3a5',x+5,y+h-9,1,5);f(n?'#6c7880':'#b9b3a5',x+16,y+h-9,1,5)}
+  f(n?'#476b52':'#397c4b',x+2,y+h-4,4,4);f(n?'#8b5a48':'#c27b4f',x+1,y+h-1,6,2);
+  // Patio delantero y murete encalado.
+  f(n?'#7b7c77':'#d8cbb1',x-5,y+h+2,w+10,3);f(n?'#c5c0b5':'#fff1d9',x-5,y+h-1,2,5);
+  if(seed<.48){f(n?'#315a42':'#57945b',x+w+2,y+h-9,5,10);f(n?'#477e50':'#77b76a',x+w,y+h-13,9,7)}
  }
  f('#9b7654',0,92,doorX,8);f('#d5b98d',0,100,doorX,50);f('#6eaa63',doorX,92,worldEnd-doorX,58);
  f('#8d8a83',doorX,121,worldEnd-doorX,29);f('#c8c1ad',doorX,119,worldEnd-doorX,3);
@@ -205,7 +227,33 @@ function scene(n){
  else{f('#b77a43',doorX-4,40,9,52);f('#e6bd7e',doorX-3,42,6,47);f('#54351f',doorX+2,65,1,2)}
  for(let x=92;x<end;x+=57){const seed=Math.abs(Math.sin(Math.floor(x/57)*91.7));f('#79533a',x,91,3,24);f(seed>.4?'#347c45':'#477b48',x-6,75,15,20);f(seed>.4?'#55a85b':'#6aa45b',x-3,71,10,16);f('#a4ce72',x+1,78,3,3);if(seed>.62){f('#b87848',x-4,114,10,5);f('#d6a56c',x-3,115,8,3)}if(seed<.18){f('#8b8b91',x+15,110,18,8);f('#d7d4ce',x+17,111,14,5);f('#36383c',x+19,116,3,2);f('#36383c',x+30,116,3,2)}}
  birds.filter(b=>b.x>cameraX-24&&b.x<cameraX+W+24).forEach(b=>{const flap=(tick>>2)&1;f('#3c3942',b.x,30+b.y%16,3,2);f('#f4eee0',b.x+1,29+b.y%16,1,1);f('#3c3942',b.x+(flap?-2:2),28+b.y%16,2,1)});
- for(let x=145;x<worldEnd;x+=145){f('#5e6b75',x,92,2,24);f('#e9d8b8',x-7,91,16,5);f('#4c7893',x-5,92,12,3)}
+ // Línea ferroviaria de cercanías: balasto, traviesas, raíles y pasos bajo las vías.
+ f(n?'#39404b':'#77766d',start,79,end-start,13);
+ f(n?'#59616b':'#a6a197',start,80,end-start,2);
+ for(let rx=Math.floor(start/15)*15;rx<end;rx+=15)f(n?'#594b43':'#75675a',rx,82,3,8);
+ f(n?'#a9b5c2':'#55565a',start,81,end-start,1);f(n?'#a9b5c2':'#55565a',start,87,end-start,1);
+ for(const tx of [760,2050,3850]){
+  if(tx>cameraX-75&&tx<cameraX+W+75){
+   f(n?'#4b5964':'#9a9a8b',tx-34,57,68,31);
+   f(n?'#313d4d':'#777b72',tx-25,67,50,21);
+   f(n?'#111b2b':'#4a4b48',tx-19,73,38,15);
+   f(n?'#9ca8b0':'#d6d0bd',tx-27,66,54,3);
+   f(n?'#53616a':'#8d8c7d',tx-35,88,70,3);
+  }
+ }
+ // Dos arroyos estacionales encajados entre vegetación y pequeños puentes.
+ for(const sx of [1120,3260]){
+  if(sx>cameraX-45&&sx<cameraX+W+45){
+   f(n?'#625d4e':'#8e8067',sx-19,99,38,49);
+   f(n?'#24566c':'#65b6c8',sx-15,103,30,42);
+   f(n?'#3b8292':'#9ce0dc',sx-11,108,22,31);
+   f(n?'#d3c7ad':'#e7d9bd',sx-22,116,44,10);
+   f(n?'#817d70':'#b4a58b',sx-22,116,44,2);
+   for(let q=0;q<5;q++){f(n?'#5c7552':'#648b54',sx-23+(q*11)%43,101+(q*17)%42,3,5)}
+   f(n?'#d4d0c8':'#fff0d9',sx-25,112,3,17);f(n?'#d4d0c8':'#fff0d9',sx+22,112,3,17);
+   f(n?'#a5a08f':'#b5a98f',sx-8,132,5,3);f(n?'#a5a08f':'#b5a98f',sx+9,139,4,2);
+  }
+ }
  if(n){f('rgba(10,18,48,.38)',start,0,end-start,150);for(let i=0;i<18;i++)f('#fff',start+(i*37)%Math.max(1,end-start),(i*19)%72,1,1)}
 }
 function front(){
