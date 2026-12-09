@@ -49,6 +49,51 @@
     const last=Math.max(first,Math.floor((cameraX+width)/CHUNK_SIZE)+1);
     const out=[];for(let i=first;i<=last;i++)out.push(chunk(i));return out;
   }
+  // Barrio fijo de CuloGordo: geografía reconocible y límites seguros.
+  const DISTRICT={
+    id:'los-olivos',name:'Los Olivos',region:'Costa del Sol mediterránea',
+    start:0,end:5200,safeBoundary:4380,returnBoundary:4720,
+    landmarks:[
+      {id:'casa',name:'Casa de CuloGordo',x:38,type:'home'},
+      {id:'villas',name:'Las Villas Blancas',x:520,type:'villas'},
+      {id:'jardines',name:'Jardines de Buganvillas',x:980,type:'garden'},
+      {id:'arroyo',name:'Arroyo del Almendro',x:1120,type:'stream'},
+      {id:'estacion',name:'Paso del Tren',x:1840,type:'railway'},
+      {id:'plaza',name:'Plaza de los Olivos',x:2500,type:'plaza'},
+      {id:'puente',name:'Puente del Arroyo',x:3260,type:'bridge'},
+      {id:'mirador',name:'Mirador de las Terrazas',x:3850,type:'view'},
+      {id:'limite',name:'Límite del barrio',x:4380,type:'boundary'}
+    ]
+  };
+  function districtMap(){return { ...DISTRICT,landmarks:DISTRICT.landmarks.map(p=>({...p})) }}
+  function trainStatus(at=now()){
+    const d=new Date(at),minute=d.getHours()*60+d.getMinutes(),active=d.getHours()>=6&&d.getHours()<23;
+    const interval=12,phase=minute%interval,second=d.getSeconds();
+    const approaching=active&&phase<2;
+    return {active,approaching,minuteOfDay:minute,intervalMinutes:interval,
+      nextInMinutes:active?(interval-phase-1+((60-second/60)/60)):Math.max(0,360-minute),
+      phase:approaching?phase*60+second:-1,position:approaching?(phase*60+second)/120:-1,
+      label:approaching?'Tren pasando':active?'Tráfico ferroviario programado':'Vía tranquila'};
+  }
+  function daylight(at=now()){
+    const d=new Date(at),h=d.getHours()+d.getMinutes()/60;
+    const sun=Math.max(0,Math.sin((h-6)*Math.PI/13));
+    const dawn=Math.max(0,1-Math.abs(h-7)/1.5),dusk=Math.max(0,1-Math.abs(h-20)/1.5);
+    return {hour:h,sunrise:7,sunset:20,intensity:sun,phase:h<6?'night':h<8?'dawn':h<18?'day':h<21?'dusk':'night',warmth:Math.min(1,dawn+dusk)};
+  }
+  function boundaryStatus(x){
+    const value=Math.max(0,Number(x)||0);
+    return {distanceToBoundary:Math.max(0,DISTRICT.safeBoundary-value),
+      warning:value>=DISTRICT.safeBoundary,returnRequired:value>=DISTRICT.returnBoundary,
+      label:value>=DISTRICT.returnBoundary?'Regresa al barrio':value>=DISTRICT.safeBoundary?'Estás llegando al límite':'Dentro del barrio'};
+  }
+  function ambienceAt(x,at=now()){
+    const pos=Math.max(0,Number(x)||0),ch=currentChunk(pos),train=trainStatus(at);
+    return {wind:ch.hasGarden||ch.kind==='villa'||ch.kind==='residential',
+      water:ch.hasStream||Math.abs(pos-1120)<180||Math.abs(pos-3260)<180,
+      railway:Math.abs(pos-1840)<620||ch.hasRailway||ch.hasTunnel,
+      train,boundary:boundaryStatus(pos),district:DISTRICT.name};
+  }
   function transitionWeather(next){
     state.weather=WEATHER.includes(next)?next:'clear';
     state.weatherStarted=now();
@@ -285,5 +330,5 @@
   setInterval(tick,15000);
   setInterval(save,30000);
   addEventListener('pagehide',save);
-  window.CGCore={version:'1.6.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,terrainAt,nearestShelter,navigationStep,drawChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,catsNear,recordCatEncounter,save};
+  window.CGCore={version:'1.7.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,terrainAt,nearestShelter,navigationStep,drawChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,catsNear,recordCatEncounter,districtMap,trainStatus,daylight,boundaryStatus,ambienceAt,save};
 })();
