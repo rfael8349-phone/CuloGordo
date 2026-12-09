@@ -54,7 +54,7 @@ canvas{width:min(96vw,520px);max-height:54vh;aspect-ratio:80/150;height:auto;ima
 #worldStatus{width:min(96vw,520px);font:600 11px system-ui,sans-serif;color:#d9d0e8;text-align:center;padding:1px 6px 3px;letter-spacing:.2px}
 </style></head><body>
 <div id="topbar"><div id="versionTag">CULOGORDO · MUNDO VIVO</div><div id="clock">☀️ --:--</div></div><canvas id="c"></canvas><div id="place">🏠 Dentro de casa · Patio cerrado</div><div id="worldStatus" aria-live="polite">☀️ Despejado · Casa y patio</div>
-<div id="worldTools"><button id="bMap">📍<br>Localizador</button><button id="bCam">📷<br>Cámara</button><button id="bRecall">💗<br>Llamarlo</button></div>
+<div id="worldTools"><button id="bMap">📍<br>Localizador</button><button id="bCam">📷<br>Cámara</button><button id="bRecall">💗<br>Llamarlo</button><button id="bMode">🐾<br>Mascota</button></div>
 <section id="mapPanel" aria-label="Mapa de CuloGordo">
  <div style="display:flex;justify-content:space-between;align-items:center;font:700 13px system-ui,sans-serif;color:#ffe0a6"><span>📍 LOCALIZADOR DE CULOGORDO</span><button id="bCloseMap" style="min-height:28px;padding:4px 9px">Cerrar ✕</button></div>
  <div id="mapTrack"><span class="mapZone" style="left:3%">CASA</span><span class="mapZone" style="left:16%">PATIO</span><span class="mapZone" style="left:39%">BARRIO</span><span id="mapYou">🏠</span><span id="mapCat">🐈</span></div>
@@ -187,6 +187,7 @@ $('#bMap').onclick=()=>cgToggleMap();
 $('#bCloseMap').onclick=()=>cgToggleMap(false);
 $('#bCam').onclick=()=>{cgToggleMap(false);say('📷',35);txt(4,50,'Vista lateral');};
 $('#bRecall').onclick=()=>{cgToggleMap(true);callName();};
+$('#bMode').onclick=()=>{if(!window.CGCore)return;const next=CGCore.modeInfo().id==='companion'?'adventure':'companion';CGCore.setMode(next);if(next==='adventure'){cat.state='idle';cat.goal=null;cat.emoji='🎮';cat.bub=55;meow(.85)}else{cat.emoji='😺';cat.bub=45;trill()}$('#bMode').innerHTML=next==='companion'?'🐾<br>Mascota':'🎮<br>Aventura';$('#bMode').classList.toggle('active',next==='adventure');cgWorldUpdate()};
 try{const saved=JSON.parse(localStorage.getItem('culogordo_location_history')||'[]');if(Array.isArray(saved))cgHistory.push(...saved.slice(0,8));cgLastZone=cgHistory[0]?.zone||''}catch(e){}
 cgRenderHistory();
 
@@ -379,7 +380,7 @@ if(Math.abs(tg-c.x)<13&&ty>(w?60:112)&&(mv||rnd()<.02)&&tick-c.lastPounce>50){c.
 function toyDraw(){if(ball){const x=Math.round(ball.x),y=Math.round(ball.y),cols=[["#e0384e","#ff8fa0","#a31d33"],["#3d9ee8","#bdeaff","#174f8a"],["#e8c34a","#fff0a0","#9a6b16"],["#7b49b5","#d8b5ff","#45236e"],["#55a85b","#b8ef9b","#27632d"]][toyI];f("#4a2410",x-4,y-4,8,8);f(cols[0],x-3,y-3,6,6);f(cols[1],x-2,y-2,3,1);f(cols[2],x-1,y+1,3,1);f(cols[1],x+1,y-1,1,3)
 if(wand&&wand.on){for(let i=0;i<12;i++)f('#8a5a2a',wand.fx+i*.7,wand.fy-i*1.6,2,2);for(let i=0;i<=8;i++){const t=i/8;f('#fff',wand.fx+(wand.lx-wand.fx)*t,wand.fy+(wand.ly-wand.fy)*t+Math.sin(t*Math.PI)*4,1,1)}f('#ff5a7a',wand.lx-2,wand.ly,5,3);f('#ffd23a',wand.lx-1,wand.ly-2,3,2)}}}
 const per={play:.7+rnd()*.3,cuddle:.9,lazy:.6,curious:.5+rnd()*.4},last={};
-function think(){const c=cat,n=night(),now=Date.now(),sc={},toy=(ball&&!ball.held)||(wand&&wand.on);
+function think(){if(window.CGCore&&CGCore.modeInfo().id!=='companion')return;const c=cat,n=night(),now=Date.now(),sc={},toy=(ball&&!ball.held)||(wand&&wand.on);
 sc.eat=bowl?(100-S.food)/100*1.6:(S.food<50?.2:0);sc.litter=(100-S.litter)/100*1.4;sc.sleep=((100-S.energy)/100+(n?.9:0))*per.lazy;
 sc.play=(toy?1.6:.1)*per.play*(S.energy/100+.3);sc.cuddle=(now-c.lastTouch>30000?.85:.18)*per.cuddle*(S.love/100+.35);
 sc.groom=(100-S.clean)/100*.9;sc.explore=.35*per.curious;sc.zoom=.12*per.play*(S.energy/100);
@@ -405,7 +406,7 @@ if(c.x>doorX+35&&Date.now()>dogScareUntil&&['idle','walk'].includes(c.state)){co
 toys();const T=target();for(const k in cur)cur[k]+=(T[k]-cur[k])*.18;EY=T.eye;EM=T.mo;c.rf=1;
 if(c.state==='roll'){const p=1-c.timer/70,ph=p*Math.PI*2;cur.sx=Math.max(.12,Math.abs(Math.cos(ph)));c.rf=Math.cos(ph)<0?-1:1;cur.dy=-Math.sin(p*Math.PI)*5}
 draw()}
-function ai(){const c=cat,n=night();if(!aiOn)return;
+function ai(){const c=cat,n=night();if(!aiOn||(window.CGCore&&CGCore.modeInfo().id!=='companion'))return;
 if(c.state==='sleep'){if(!n&&S.energy>=95){c.state='idle';ask('☀️')}return}
 if(c.state!=='idle')return;
 if(S.litter<20)return goto(50,'litter');
@@ -489,6 +490,7 @@ addEventListener('pagehide',cgSave);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cgSave()});
 // Pequeñas decisiones espontáneas: mira, bosteza, se acomoda o se acerca.
 function cgLittleLife(){
+  if(window.CGCore&&CGCore.modeInfo().id!=='companion')return;
   const now=Date.now();
   if(now<cgNextQuirk || cat.state!=='idle' || ballOn || wandOn)return;
   cgNextQuirk=now+18000+Math.random()*22000;
