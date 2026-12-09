@@ -103,8 +103,20 @@ function atlasFrame(){
  if(s==='happy')return 6;
  return 15;
 }
+function fallbackCat(){
+ const x=Math.round(cat.x),y=YB;
+ // Silueta provisional: siempre visible aunque fallen los archivos de imagen.
+ f('#38251d',x-17,y-5,34,5);f('#38251d',x-14,y-13,28,12);
+ f('#c97835',x-16,y-22,31,17);f('#e69a4d',x-13,y-25,25,12);
+ f('#c97835',x-12,y-36,24,18);f('#e69a4d',x-9,y-33,19,13);
+ f('#c97835',x-12,y-44,8,11);f('#c97835',x+4,y-44,8,11);
+ f('#f2c08a',x-10,y-29,20,7);f('#2b1a15',x-6,y-30,3,4);f('#2b1a15',x+4,y-30,3,4);
+ f('#f3b4aa',x-2,y-23,4,3);
+ f('#c97835',x-13,y-8,7,9);f('#c97835',x+6,y-8,7,9);
+ f('#e69a4d',x-18,y-18,5,4);f('#c97835',x-22,y-22,5,4);
+}
 function sprite(){
- if(!atlasReady){legacySprite();return}
+ if(!atlasReady){if(A)legacySprite();else fallbackCat();return}
  const c=cat,frame=atlasFrame(),col=frame%4,row=Math.floor(frame/4);
  const bob=c.state==='walk'?-Math.abs(Math.sin(tick/3))*1.4:(c.state==='idle'?Math.sin(tick/14)*.45:0);
  X.save();X.translate(Math.round(c.x),0);X.scale(c.fl,1);
@@ -267,7 +279,7 @@ else if(q<.35){const z=rnd()<.25;if(z)say('💨',40);goto(28+rnd()*22,null,z?1.8
 else if(q<.5){c.state='groom';c.timer=110}else if(q<.6){c.state='yawn';c.timer=50}
 else if(q<.7){c.state='stretch';c.timer=60}else if(q<.78){c.state='roll';c.timer=70}
 else{c.fl=-c.fl;say('👀',50)}}
-function step(){if(!A)return;tick++;const c=cat;if(c.bub>0)c.bub--;
+function step(){tick++;const c=cat;if(c.bub>0)c.bub--;
  birds.forEach(b=>{b.x+=b.v;if(b.x<doorX+15||b.x>worldEnd-10)b.v*=-1;if(tick%260===0&&Math.random()<.25)b.y=24+Math.random()*34});
  dogs.forEach(d=>{if(d.wait>0)d.wait--;else{d.x+=d.dir*(d.kind?.075:.12);if(d.x>worldEnd-15||d.x<doorX+35)d.dir*=-1;if(tick%180===0&&Math.random()<.2)d.wait=30}})
  const camTarget=Math.max(0,Math.min(worldEnd-W,cat.x-W*.48));cameraX+=(camTarget-cameraX)*.12;
