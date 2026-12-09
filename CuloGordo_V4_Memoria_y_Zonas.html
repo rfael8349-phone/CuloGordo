@@ -75,7 +75,7 @@ const S={food:70,love:50,clean:60,litter:80,energy:80};
 const cat={x:38,fl:1,state:'idle',goal:null,timer:0,bub:0,emoji:'',cool:3,noSleep:0,ign:0,spd:.6,lk:0,bx:0,bt:0,rf:1,lastTouch:0,lastPounce:0,wetness:0};
 const cur={sx:1,sy:1,lean:0,hx:0,hy:0,ht:0,dy:0};
 let imgS=null,skinImg=null,skinI=0,hI=0,sI=0,toyI=0,aiOn=true,ball=null,wand=null,wandOn=false,ballOn=false,tick=0,bowl=false,brush=false,tmode=0,ptr=null,down=false,P=[],ctx=null,item=null,EY=0,EM=0,lab='';
-let cameraX=0,doorOpen=false,birds=Array.from({length:24},(_,i)=>({x:145+i*203,y:30+(i*17)%30,v:(i%2?1:-1)*(.12+(i%4)*.045)})),dogs=[{x:305,dir:1,wait:0,kind:0},{x:840,dir:-1,wait:0,kind:1},{x:1510,dir:1,wait:0,kind:0},{x:2360,dir:-1,wait:0,kind:1}],lastDoorCall=0,dogScareUntil=0;
+let cgNpcCooldowns={},cameraX=0,doorOpen=false,birds=Array.from({length:24},(_,i)=>({x:145+i*203,y:30+(i*17)%30,v:(i%2?1:-1)*(.12+(i%4)*.045)})),dogs=[{x:305,dir:1,wait:0,kind:0},{x:840,dir:-1,wait:0,kind:1},{x:1510,dir:1,wait:0,kind:0},{x:2360,dir:-1,wait:0,kind:1}],lastDoorCall=0,dogScareUntil=0;
 const TS=['eat','litter','happy','crouch','play','sniff','flehmen','groom','yawn','stretch','knead','roll','startle','pounce','hold','swat'],GOOD=['idle','walk','happy','groom','yawn','stretch'];
 const YB=132,rnd=Math.random;
 // audio
@@ -263,6 +263,22 @@ function scene(n){
  if(n){f('rgba(10,18,48,.38)',start,0,end-start,150);for(let i=0;i<18;i++)f('#fff',start+(i*37)%Math.max(1,end-start),(i*19)%72,1,1)}
 }
 function front(){
+
+ // Gatos vecinos: pequeños sprites pixelados con pelajes e identidades distintas.
+ if(window.CGCore&&CGCore.catsNear){
+  CGCore.catsNear(cameraX,W).forEach(npc=>{
+   if(npc.x<cameraX-20||npc.x>cameraX+W+20)return;
+   const x=Math.round(npc.x),y=npc.activity==='sleep'?119:116,coat=npc.coat;
+   f('#342a2b',x-7,y+7,15,2);f(coat,x-6,y+1,12,7);
+   f(coat,x-4,y-3,3,5);f(coat,x+2,y-3,3,5);
+   f('#f0c4b1',x-3,y-2,1,2);f('#f0c4b1',x+3,y-2,1,2);
+   f(coat,x+5,y+2,4,2);f(coat,x+8,y,2,3);
+   f('#30252a',x-3,y+2,1,1);f('#30252a',x+2,y+2,1,1);
+   if(npc.activity==='groom'&&tick%30<15)f('#f3d9b8',x-1,y-5,3,2);
+   if(npc.activity==='sleep'){f('#fff',x+8,y-7,2,1);f('#fff',x+11,y-10,2,1)}
+   if(npc.relation.meetings>2&&npc.relation.affinity>=3)f('#ff9bb5',x-1,y-9,3,2);
+  });
+ }
  f('#6b4f22',13,125,22,10);f('#d9b97a',14,126,20,9);f('#f3e2a8',16,128,16,4);
  f('#2d5f8a',3,138,20,10);f('#4aa3df',4,139,18,8);f('#7ec4ee',5,140,16,1);if(bowl)f('#8b4a1e',5,137,16,3);
  if(item){X.font='10px sans-serif';X.fillStyle='#000';X.fillText(item.e,item.x,item.y)}
@@ -403,6 +419,21 @@ if(c.state==='eat'&&tick%15===0)beep(300,.05,.06,100);if(c.state==='happy'&&tick
 else if(c.state==='sleep'){if(tick%40===0)txt(c.x-c.fl*8,YB-88*cur.sy-4,'z')}
 else if(c.state==='idle'&&aiOn&&rnd()<.0008)think();
 if(c.x>doorX+35&&Date.now()>dogScareUntil&&['idle','walk'].includes(c.state)){const nearby=dogs.find(d=>Math.abs(d.x-c.x)<19);if(nearby){dogScareUntil=Date.now()+12000;c.state='startle';c.timer=22;say('🙀',45);chirp()}}
+
+ // Encuentros sociales con gatos del barrio: una interacción cada 90 s por vecino.
+ if(window.CGCore&&CGCore.catsNear&&['idle','walk'].includes(c.state)&&c.x>doorX+20){
+  const neighbor=CGCore.catsNear(c.x-24,48).find(npc=>npc.activity!=='sleep'&&Math.abs(npc.x-c.x)<13);
+  if(neighbor&&Date.now()-(cgNpcCooldowns[neighbor.id]||0)>90000){
+   cgNpcCooldowns[neighbor.id]=Date.now();
+   const meeting=CGCore.recordCatEncounter(neighbor.id);
+   if(meeting){
+    if(meeting.temperament==='prudente'){say('👀',55);c.state='sniff';c.timer=45}
+    else if(meeting.temperament==='independiente'){say('😼',45);c.lk=neighbor.x<c.x?-1:1}
+    else{say(meeting.affinity>=3?'😻':'🐱',65);c.state='happy';c.timer=35;S.love=Math.min(100,S.love+.6)}
+   }
+  }
+ }
+
 toys();const T=target();for(const k in cur)cur[k]+=(T[k]-cur[k])*.18;EY=T.eye;EM=T.mo;c.rf=1;
 if(c.state==='roll'){const p=1-c.timer/70,ph=p*Math.PI*2;cur.sx=Math.max(.12,Math.abs(Math.cos(ph)));c.rf=Math.cos(ph)<0?-1:1;cur.dy=-Math.sin(p*Math.PI)*5}
 draw()}
