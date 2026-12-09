@@ -38,8 +38,27 @@ button:active{transform:translateY(2px);box-shadow:none}
 #place{font:600 11px system-ui,sans-serif;color:#f7e9c9;padding:4px 8px}
 #bDoor{background:linear-gradient(180deg,#6e8f69,#38563d)}
 canvas{width:min(96vw,520px);max-height:54vh;aspect-ratio:80/150;height:auto;image-rendering:pixelated;border:2px solid #8e7ab7;border-radius:14px;box-shadow:0 8px 24px #0008;touch-action:none;background:#000}
+
+#worldTools{width:min(96vw,520px);display:flex;gap:7px;justify-content:space-between}
+#worldTools button{flex:1;min-height:36px;font-size:.68rem}
+#mapPanel{display:none;width:min(96vw,520px);padding:12px;border:1px solid #a68fc8;border-radius:14px;background:#211b2e;box-shadow:0 8px 24px #0008}
+#mapPanel.open{display:block}
+#mapTrack{position:relative;height:76px;margin:12px 3px 8px;border-radius:10px;background:linear-gradient(90deg,#8a6b55 0 14%,#6f9a64 14% 25%,#8b9ca1 25% 100%);border:2px solid #d7c5a8;overflow:hidden}
+.mapZone{position:absolute;top:7px;font:10px system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+#mapCat{position:absolute;top:31px;left:0;transform:translateX(-50%);font-size:20px;transition:left .25s}
+#mapYou{position:absolute;top:7px;left:0;transform:translateX(-50%);font-size:15px}
+#mapDetails{font:12px/1.5 system-ui,sans-serif;color:#f5e9d8}
+#history{max-height:110px;overflow:auto;margin:7px 0 0;padding-left:18px;font:11px/1.5 system-ui,sans-serif;color:#d9cce9}
+#worldTools button.active{background:linear-gradient(180deg,#7caa7c,#426c58)}
 </style></head><body>
 <div id="topbar"><div id="versionTag">CULOGORDO · MUNDO VIVO</div><div id="clock">☀️ --:--</div></div><canvas id="c"></canvas><div id="place">🏠 Dentro de casa · Patio cerrado</div>
+<div id="worldTools"><button id="bMap">📍<br>Localizador</button><button id="bCam">📷<br>Cámara</button><button id="bRecall">💗<br>Llamarlo</button></div>
+<section id="mapPanel" aria-label="Mapa de CuloGordo">
+ <div style="display:flex;justify-content:space-between;align-items:center;font:700 13px system-ui,sans-serif;color:#ffe0a6"><span>📍 LOCALIZADOR DE CULOGORDO</span><button id="bCloseMap" style="min-height:28px;padding:4px 9px">Cerrar ✕</button></div>
+ <div id="mapTrack"><span class="mapZone" style="left:3%">CASA</span><span class="mapZone" style="left:16%">PATIO</span><span class="mapZone" style="left:39%">BARRIO</span><span id="mapYou">🏠</span><span id="mapCat">🐈</span></div>
+ <div id="mapDetails">Buscando ubicación…</div>
+ <div style="font:700 12px system-ui,sans-serif;color:#ffe0a6;margin-top:8px">Últimos lugares visitados</div><ol id="history"></ol>
+</section>
 <div id="hud"></div>
 <div id="bt">
 <button id="bF">🍗<br>Comer</button><button id="bB">✨<br>Peinar</button><button id="bL">🚽<br>Arenero</button><button id="bS">🛏<br>Dormir</button>
@@ -131,6 +150,43 @@ function sprite(){
 function limbs(){}
 function tail(){}
 // scene
+
+// Localizador e historial: las posiciones corresponden al eje del mundo que existe hoy.
+const cgHistory=[];
+let cgLastZone='';
+function cgZone(){return cat.x<doorX-8?'Casa':cat.x<doorX+45?'Patio':'Barrio'}
+function cgRecordLocation(){
+ const zone=cgZone();
+ if(zone===cgLastZone)return;
+ cgLastZone=zone;
+ const now=new Date(),stamp=now.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+ cgHistory.unshift({zone,stamp});if(cgHistory.length>8)cgHistory.pop();
+ cgRenderHistory();try{localStorage.setItem('culogordo_location_history',JSON.stringify(cgHistory))}catch(e){}
+}
+function cgRenderHistory(){
+ const h=$('#history');if(!h)return;
+ h.innerHTML=cgHistory.length?cgHistory.map(v=>'<li>'+v.stamp+' — '+v.zone+'</li>').join(''):'<li>Aún no hay cambios de ubicación.</li>';
+}
+function cgMapUpdate(){
+ const pct=Math.max(1,Math.min(99,cat.x/worldEnd*100));
+ const marker=$('#mapCat'),you=$('#mapYou'),details=$('#mapDetails');
+ if(marker)marker.style.left=pct+'%';
+ if(you)you.style.left='8%';
+ if(details)details.textContent='CuloGordo está en: '+cgZone()+'. Posición del recorrido: '+Math.round(cat.x)+' / '+worldEnd+'.';
+}
+function cgToggleMap(force){
+ const panel=$('#mapPanel');if(!panel)return;
+ panel.classList.toggle('open',typeof force==='boolean'?force:!panel.classList.contains('open'));
+ $('#bMap').classList.toggle('active',panel.classList.contains('open'));
+ cgMapUpdate();cgRenderHistory();
+}
+$('#bMap').onclick=()=>cgToggleMap();
+$('#bCloseMap').onclick=()=>cgToggleMap(false);
+$('#bCam').onclick=()=>{cgToggleMap(false);say('📷',35);txt(4,50,'Vista lateral');};
+$('#bRecall').onclick=()=>{cgToggleMap(true);callName();};
+try{const saved=JSON.parse(localStorage.getItem('culogordo_location_history')||'[]');if(Array.isArray(saved))cgHistory.push(...saved.slice(0,8));cgLastZone=cgHistory[0]?.zone||''}catch(e){}
+cgRenderHistory();
+
 const hour=()=>tmode==1?12:tmode==2?23:new Date().getHours(),night=()=>{const h=hour();return h>=21||h<7};
 const worldEnd=5200,doorX=76;
 function scene(n){
@@ -306,7 +362,7 @@ $('#hud').innerHTML=HS.map((h,i)=>`<div class="m">${h[0]}<div class="bar"><i id=
 function hud(){HS.forEach((h,i)=>{const v=S[h[1]],e=$('#m'+i);e.style.width=v+'%';e.style.background=v<25?'#e0384e':v<50?'#f0b429':'#5bc85b'})}
 setInterval(()=>{const sl=cat.state==='sleep';S.food-=.35*(sl?.4:1);S.love-=.25;S.clean-=.12;S.litter-=.2;S.energy+=sl?2.2:-.1;
 for(const k in S)S[k]=Math.max(0,Math.min(100,S[k]));hud();ai();
-const h=hour(),d=new Date();lab=(night()?'☾ ':'☀ ')+(tmode?String(h).padStart(2,'0')+':00':d.toTimeString().slice(0,5));$('#clock').textContent=(night()?'🌙 ':'☀️ ')+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});$('#place').textContent=cat.x<doorX-8?'🏠 Dentro de casa · La puerta da al patio':cat.x<doorX+45?'🌿 Patio · jardín de casa':'🏘️ Barrio · explorando'},1000);
+const h=hour(),d=new Date();lab=(night()?'☾ ':'☀ ')+(tmode?String(h).padStart(2,'0')+':00':d.toTimeString().slice(0,5));$('#clock').textContent=(night()?'🌙 ':'☀️ ')+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});$('#place').textContent=cat.x<doorX-8?'🏠 Dentro de casa · La puerta da al patio':cat.x<doorX+45?'🌿 Patio · jardín de casa':'🏘️ Barrio · explorando';cgRecordLocation();cgMapUpdate()},1000);
 // input
 const pos=e=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width*W+cameraX,y:(e.clientY-b.top)/b.height*H}};
 function hitU(p){const sy=cur.sy,top=YB+cur.dy-88*sy,u=Math.floor((p.x-cat.x)*cat.fl/cur.sx+24),v=Math.floor((p.y-top)/sy);
