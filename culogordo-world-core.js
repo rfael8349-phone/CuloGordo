@@ -129,7 +129,7 @@
       }else if(ch.kind==='stream'){
         rect(x,108,CHUNK_SIZE,39,'#8e8067');rect(x+5,113,CHUNK_SIZE-10,30,c.water);
         rect(x+15,118,CHUNK_SIZE-30,2,c.waterHi);rect(x+70,132,90,2,c.waterHi);
-        rect(x+105,105,110,7,c.tile);rect(x+105,105,4,12,c.wall);rect(x+211,105,4,12,c.wall);
+        rect(x+101,120,118,10,c.shadow);rect(x+105,119,110,8,c.tile);rect(x+105,119,4,13,c.wall);rect(x+211,119,4,13,c.wall);for(let bx=x+111;bx<x+210;bx+=12)rect(bx,121,2,4,c.wood);
         for(let k=0;k<9;k++){const px=x+Math.floor(r()*300),py=111+Math.floor(r()*30);rect(px,py,5,3,c.tile)}
         for(let k=0;k<8;k++){const px=x+Math.floor(r()*310);rect(px,96+Math.floor(r()*48),5,8,c.plant)}
       }else if(ch.kind==='railway'||ch.kind==='tunnel'){
@@ -174,21 +174,26 @@
       pool:ch.hasPool,pergola:ch.hasPergola,stream:ch.hasStream,railway:ch.hasRailway,tunnel:ch.hasTunnel,bridge:ch.hasBridge
     }};
   }
-  // Navegación básica por puentes: los arroyos no son decorativos, bloquean el paso fuera del puente.
+  // Los arroyos son obstáculos: solo se puede entrar/salir del cauce por el puente.
+  // El gato llega al puente desde su orilla y, una vez que lo cruza, puede continuar.
   function navigationStep(from,to){
     const a=Number(from)||0,b=Number(to)||0;
     if(Math.abs(b-a)<0.001)return b;
-    const lo=Math.min(a,b),hi=Math.max(a,b);
-    const first=Math.max(0,Math.floor(lo/CHUNK_SIZE));
-    const last=Math.max(first,Math.floor(hi/CHUNK_SIZE));
+    const first=Math.max(0,Math.floor(Math.min(a,b)/CHUNK_SIZE)-1);
+    const last=Math.max(first,Math.floor(Math.max(a,b)/CHUNK_SIZE)+1);
     for(let i=first;i<=last;i++){
       const ch=chunk(i);
       if(!ch.hasStream)continue;
-      const left=ch.start,right=ch.end;
-      const crosses=(a<left&&b>right)||(a>right&&b<left)||(a<right&&b>left)||(a>left&&b<right);
-      if(!crosses)continue;
       const bridge=ch.start+160;
-      if(Math.abs(a-bridge)>9)return Math.max(ch.start+105,Math.min(ch.start+215,bridge));
+      const movingRight=b>a;
+      const onLeftBank=a<bridge-9;
+      const onRightBank=a>bridge+9;
+      const entersFromLeft=a<ch.start&&b>=ch.start;
+      const entersFromRight=a>ch.end&&b<=ch.end;
+      if((movingRight&&(onLeftBank&&(b>bridge||entersFromLeft)))||
+         (!movingRight&&(onRightBank&&(b<bridge||entersFromRight)))){
+        return bridge;
+      }
     }
     return b;
   }
@@ -197,5 +202,5 @@
   setInterval(tick,15000);
   setInterval(save,30000);
   addEventListener('pagehide',save);
-  window.CGCore={version:'1.2.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,terrainAt,nearestShelter,navigationStep,drawChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,save};
+  window.CGCore={version:'1.3.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,terrainAt,nearestShelter,navigationStep,drawChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,save};
 })();
