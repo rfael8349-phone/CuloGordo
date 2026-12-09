@@ -1,4 +1,4 @@
-/* CuloGordo World Core v1
+/* CuloGordo World Core v1.6
  * Base de mundo persistente: chunks deterministas, clima y modos de experiencia.
  * Todavía no sustituye el renderizador 2D; prepara la capa de simulación para la migración.
  */
@@ -199,31 +199,66 @@
     return b;
   }
 
-  // Gatos NPC persistentes: identidad y rutinas calculadas por sector y hora.
+  // Gatos NPC persistentes: casa, territorio y rutina diaria determinista.
   const CAT_NAMES=['Mora','Tizón','Nube','Canela','Luna','Milo','Trufa','Simba','Menta','Copo','Tango','Lila'];
   const CAT_COATS=['#d58a45','#777b82','#eee4d0','#4b4650','#c7a17b','#b5b0a7'];
   const CAT_TEMPERAMENTS=['sociable','curioso','prudente','independiente'];
+  const CAT_FAVORITES=['porche soleado','jardín','muro bajo','plaza tranquila','patio vecino'];
   function catNpc(index){
     const ch=chunk(index),seed=hash(index,state.seed^0x6ca7);
     if(index===0||seed%100>=58)return null;
     const r=rng(seed),n=seed%CAT_NAMES.length;
-    return {id:'cat-'+index,name:CAT_NAMES[n],coat:CAT_COATS[Math.floor(r()*CAT_COATS.length)],
+    const homeX=ch.start+55+Math.floor(r()*210);
+    const direction=r()<.5?-1:1;
+    const radius= Math.min(92,Math.max(42,Math.floor(r()*76)+42),homeX-ch.start-18,ch.end-homeX-18);
+    const territoryStart=Math.max(ch.start+12,homeX-radius);
+    const territoryEnd=Math.min(ch.end-12,homeX+radius);
+    const favoriteX=Math.max(territoryStart,Math.min(territoryEnd,homeX+direction*radius*.32));
+    return {
+      id:'cat-'+index,name:CAT_NAMES[n],coat:CAT_COATS[Math.floor(r()*CAT_COATS.length)],
       temperament:CAT_TEMPERAMENTS[Math.floor(r()*CAT_TEMPERAMENTS.length)],
-      homeX:ch.start+55+Math.floor(r()*210),chunk:index};
+      homeX,chunk:index,territoryStart,territoryEnd,territoryRadius:radius,
+      favoriteX,favoriteSpot:CAT_FAVORITES[Math.floor(r()*CAT_FAVORITES.length)],
+      scheduleShift:Math.floor(r()*41)-20,routeDirection:direction
+    };
+  }
+  function catRoutine(npc,at){
+    const date=new Date(at);
+    const minute=date.getHours()*60+date.getMinutes()+date.getSeconds()/60;
+    const t=(minute-npc.scheduleShift+1440)%1440;
+    const points=[
+      {at:0,x:npc.homeX,activity:'sleep'},
+      {at:330,x:npc.homeX,activity:'sleep'},
+      {at:360,x:npc.homeX,activity:'groom'},
+      {at:450,x:npc.homeX+npc.routeDirection*npc.territoryRadius*.72,activity:'roam'},
+      {at:600,x:npc.favoriteX,activity:'favorite'},
+      {at:780,x:npc.homeX-npc.routeDirection*npc.territoryRadius*.48,activity:'rest'},
+      {at:960,x:npc.homeX+npc.routeDirection*npc.territoryRadius*.58,activity:'roam'},
+      {at:1200,x:npc.homeX,activity:'return'},
+      {at:1320,x:npc.homeX,activity:'sleep'},
+      {at:1440,x:npc.homeX,activity:'sleep'}
+    ];
+    let a=points[0],b=points[points.length-1];
+    for(let i=0;i<points.length-1;i++){
+      if(t>=points[i].at&&t<points[i+1].at){a=points[i];b=points[i+1];break}
+    }
+    const p=Math.max(0,Math.min(1,(t-a.at)/Math.max(1,b.at-a.at)));
+    const eased=p*p*(3-2*p);
+    const x=Math.max(npc.territoryStart,Math.min(npc.territoryEnd,a.x+(b.x-a.x)*eased));
+    let activity=a.activity;
+    if(activity==='roam'&&npc.temperament==='independiente')activity='explore';
+    if(activity==='favorite'&&npc.temperament==='prudente')activity='observe';
+    return {x,activity,atHome:Math.abs(x-npc.homeX)<3,minute:t};
   }
   function catsNear(cameraX,width,at=now()){
     const first=Math.max(1,Math.floor(Math.max(0,cameraX)/CHUNK_SIZE)-1);
     const last=Math.max(first,Math.floor((cameraX+width)/CHUNK_SIZE)+1);
-    const date=new Date(at),hour=date.getHours()+date.getMinutes()/60;
     const out=[];
     for(let i=first;i<=last;i++){
       const npc=catNpc(i);if(!npc)continue;
-      const active=hour>=6&&hour<23;
-      const phase=at/60000+(npc.chunk*17);
-      const roam=active?Math.sin(phase/5.5)*24+Math.sin(phase/2.7)*7:Math.sin(phase/19)*2;
+      const routine=catRoutine(npc,at);
       const relation=state.catRelations[npc.id]||{meetings:0,affinity:0,lastAt:0};
-      out.push({...npc,x:Math.max(npc.homeX-35,Math.min(npc.homeX+35,npc.homeX+roam)),
-        activity:!active?'sleep':Math.sin(phase/8)>.55?'groom':'roam',
+      out.push({...npc,x:routine.x,activity:routine.activity,atHome:routine.atHome,
         relation:{meetings:relation.meetings||0,affinity:relation.affinity||0,rivalry:relation.rivalry||0,lastAt:relation.lastAt||0,lastOutcome:relation.lastOutcome||'none'}});
     }
     return out;
@@ -248,5 +283,5 @@
   setInterval(tick,15000);
   setInterval(save,30000);
   addEventListener('pagehide',save);
-  window.CGCore={version:'1.5.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,terrainAt,nearestShelter,navigationStep,drawChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,catsNear,recordCatEncounter,save};
+  window.CGCore={version:'1.6.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,terrainAt,nearestShelter,navigationStep,drawChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,catsNear,recordCatEncounter,save};
 })();
