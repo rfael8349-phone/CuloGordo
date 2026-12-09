@@ -156,6 +156,18 @@
       rect(x+4,145,Math.min(18,CHUNK_SIZE-8),2,night?'#d2c7a8':'#fff0d9');
     }
   }
+  function nearestShelter(x){
+    const from=Math.max(0,Math.floor((Number(x)||0)/CHUNK_SIZE));
+    let best=null;
+    for(let i=Math.max(0,from-5);i<=from+5;i++){
+      const ch=chunk(i);
+      if(!ch.hasPergola&&!ch.hasTunnel)continue;
+      const target=ch.start+CHUNK_SIZE/2;
+      const distance=Math.abs(target-(Number(x)||0));
+      if(!best||distance<best.distance)best={x:target,distance,chunk:ch,label:ch.label};
+    }
+    return best;
+  }
   function terrainAt(x){
     const ch=currentChunk(x);
     return {chunk:ch,localX:Math.max(0,Math.min(CHUNK_SIZE,(Number(x)||0)-ch.start)),groundY:132,walkable:true,landmarks:{
@@ -167,5 +179,5 @@
   setInterval(tick,15000);
   setInterval(save,30000);
   addEventListener('pagehide',save);
-  window.CGCore={version:'1.1.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,terrainAt,drawChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,save};
+  window.CGCore={version:'1.1.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,terrainAt,nearestShelter,drawChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,save};
 })();
