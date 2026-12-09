@@ -16,7 +16,7 @@
   const now=()=>Date.now();
   function hash(n,s){let x=(n|0)^s;x=Math.imul(x^(x>>>16),0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return (x^(x>>>16))>>>0}
   function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
-  let state={seed:0,mode:'companion',weather:'clear',weatherStarted:now(),weatherUntil:now()+900000,weatherVersion:1};
+  let state={seed:0,mode:'companion',weather:'clear',weatherStarted:now(),weatherUntil:now()+900000,weatherVersion:1,catRelations:{}};
   try{
     const old=JSON.parse(localStorage.getItem(STORE)||'null');
     if(old&&typeof old==='object'){
@@ -25,6 +25,7 @@
       state.weather=WEATHER.includes(old.weather)?old.weather:'clear';
       state.weatherStarted=Number.isFinite(old.weatherStarted)?old.weatherStarted:now();
       state.weatherUntil=Number.isFinite(old.weatherUntil)?old.weatherUntil:now()+900000;
+      state.catRelations=old.catRelations&&typeof old.catRelations==='object'?old.catRelations:{};
     }
   }catch(e){}
   if(!state.seed)state.seed=(Math.random()*0x7fffffff)|0;
@@ -197,10 +198,48 @@
     }
     return b;
   }
+
+  // Gatos NPC persistentes: identidad y rutinas calculadas por sector y hora.
+  const CAT_NAMES=['Mora','Tizón','Nube','Canela','Luna','Milo','Trufa','Simba','Menta','Copo','Tango','Lila'];
+  const CAT_COATS=['#d58a45','#777b82','#eee4d0','#4b4650','#c7a17b','#b5b0a7'];
+  const CAT_TEMPERAMENTS=['sociable','curioso','prudente','independiente'];
+  function catNpc(index){
+    const ch=chunk(index),seed=hash(index,state.seed^0x6ca7);
+    if(index===0||seed%100>=58)return null;
+    const r=rng(seed),n=seed%CAT_NAMES.length;
+    return {id:'cat-'+index,name:CAT_NAMES[n],coat:CAT_COATS[Math.floor(r()*CAT_COATS.length)],
+      temperament:CAT_TEMPERAMENTS[Math.floor(r()*CAT_TEMPERAMENTS.length)],
+      homeX:ch.start+55+Math.floor(r()*210),chunk:index};
+  }
+  function catsNear(cameraX,width,at=now()){
+    const first=Math.max(1,Math.floor(Math.max(0,cameraX)/CHUNK_SIZE)-1);
+    const last=Math.max(first,Math.floor((cameraX+width)/CHUNK_SIZE)+1);
+    const date=new Date(at),hour=date.getHours()+date.getMinutes()/60;
+    const out=[];
+    for(let i=first;i<=last;i++){
+      const npc=catNpc(i);if(!npc)continue;
+      const active=hour>=6&&hour<23;
+      const phase=at/60000+(npc.chunk*17);
+      const roam=active?Math.sin(phase/5.5)*24+Math.sin(phase/2.7)*7:Math.sin(phase/19)*2;
+      const relation=state.catRelations[npc.id]||{meetings:0,affinity:0,lastAt:0};
+      out.push({...npc,x:Math.max(npc.homeX-35,Math.min(npc.homeX+35,npc.homeX+roam)),
+        activity:!active?'sleep':Math.sin(phase/8)>.55?'groom':'roam',
+        relation:{meetings:relation.meetings||0,affinity:relation.affinity||0,lastAt:relation.lastAt||0}});
+    }
+    return out;
+  }
+  function recordCatEncounter(id){
+    if(typeof id!=='string'||!/^cat-\\d+$/.test(id))return null;
+    const rel=state.catRelations[id]||(state.catRelations[id]={meetings:0,affinity:0,lastAt:0});
+    rel.meetings++;rel.affinity=Math.max(-5,Math.min(10,rel.affinity+1));rel.lastAt=now();save();
+    const npc=catNpc(Number(id.slice(4)));
+    return npc?{id:npc.id,name:npc.name,temperament:npc.temperament,meetings:rel.meetings,affinity:rel.affinity}:null;
+  }
+
   function snapshot(x,width){return {mode:modeInfo(),weather:weather(),chunk:currentChunk(x),visibleChunks:visibleChunks(x,width),terrain:terrainAt(x),seed:state.seed,chunkSize:CHUNK_SIZE}}
   function forceWeather(){const i=(WEATHER.indexOf(state.weather)+1)%WEATHER.length;transitionWeather(WEATHER[i]);return weather()}
   setInterval(tick,15000);
   setInterval(save,30000);
   addEventListener('pagehide',save);
-  window.CGCore={version:'1.3.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,terrainAt,nearestShelter,navigationStep,drawChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,save};
+  window.CGCore={version:'1.4.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,terrainAt,nearestShelter,navigationStep,drawChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,catsNear,recordCatEncounter,save};
 })();
