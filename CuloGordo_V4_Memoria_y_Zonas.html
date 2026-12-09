@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><title>CuloGordo V4 - Memoria y personalidad</title>
+<html lang="es"><head><meta charset="utf-8"><title>CuloGordo · Gato virtual 32-bit</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#d9cdf5;--fg:#2a2140;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -16,8 +16,25 @@ canvas{width:min(100vw,calc((100dvh - 216px - env(safe-area-inset-top,0px) - env
 button br{display:none}button{font:inherit;font-size:.6rem;padding:5px 0;border:3px solid #2a2140;background:#f6bd6b;color:#2a2140;box-shadow:0 3px 0 #2a2140;cursor:pointer;line-height:1.25}
 button.on{background:#8fe08f}button:active{transform:translateY(3px);box-shadow:none}
 #versionTag{font-size:11px;font-weight:bold;letter-spacing:1px;padding:4px 9px;margin:4px auto 2px;border:2px solid #2a2140;border-radius:4px;background:#f6bd6b;color:#2a2140;box-shadow:0 2px 0 #2a2140}
+
+/* Interfaz renovada: escenario del gato como protagonista */
+:root{--bg:#171522;--fg:#f7f0e5}
+body{justify-content:flex-start;gap:5px;padding:calc(7px + env(safe-area-inset-top,0px)) 10px calc(8px + env(safe-area-inset-bottom,0px));overflow-y:auto;background:radial-gradient(ellipse at 50% 20%,#39304e 0%,#201c30 48%,#15131f 100%);color:var(--fg)}
+#versionTag{margin:2px auto 4px;padding:7px 12px;border:1px solid #8e7ab7;border-radius:999px;background:#302842;color:#ffe0a6;box-shadow:0 3px 12px #0005;font-size:10px;letter-spacing:1.4px}
+canvas{width:min(92vw,230px);max-height:50vh;aspect-ratio:80/150;height:auto;border:2px solid #8e7ab7;border-radius:18px;box-shadow:0 12px 28px #0008,0 0 0 4px #ffffff0a;background:#000;image-rendering:pixelated}
+#hud,#bt{width:min(96vw,440px);gap:7px}
+#hud{grid-template-columns:repeat(5,1fr);margin:3px 0 5px}
+.m{font-size:.72rem;color:#f8e9d2}
+.bar{height:8px;border:1px solid #74628f;border-radius:8px;background:#0d0b14;overflow:hidden}
+.bar i{border-radius:8px}
+#bt{grid-template-columns:repeat(4,1fr);padding-bottom:4px}
+button{font-size:.68rem;padding:8px 3px;border:1px solid #75618f;border-radius:11px;background:linear-gradient(180deg,#403652,#302840);color:#fff3df;box-shadow:0 3px 0 #17131f;line-height:1.15;min-height:39px}
+button br{display:block}
+button.on{background:linear-gradient(180deg,#7caa7c,#426c58);color:#fff}
+button:active{transform:translateY(2px);box-shadow:none}
+#bP,#bH,#bK{display:none}
 </style></head><body>
-<div id="versionTag">CULOGORDO · V9 · PATAS ORGÁNICAS</div><canvas id="c"></canvas>
+<div id="versionTag">CULOGORDO · 32-BIT · MODELO NUEVO</div><canvas id="c"></canvas>
 <div id="hud"></div>
 <div id="bt">
 <button id="bF">🍗<br>Comer</button><button id="bB">✨<br>Peinar</button><button id="bL">🚽<br>Arenero</button><button id="bS">🛏<br>Dormir</button>
@@ -41,7 +58,7 @@ const chirp=()=>{beep(700,.07,.06,250);beep(950,.08,.06,200,.09)};
 const trill=()=>{const c=ac();if(!c)return;const t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(980,t+.16);o.frequency.exponentialRampToValueAtTime(620,t+.34);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.075,t+.04);g.gain.linearRampToValueAtTime(.001,t+.38);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.4)};
 const purr=(d=1.2)=>{const c=ac();if(!c)return;const t=c.currentTime,o=c.createOscillator(),l=c.createOscillator(),lg=c.createGain(),g=c.createGain(),fl=c.createBiquadFilter();o.type='sawtooth';o.frequency.value=48;l.frequency.value=24;lg.gain.value=.15;fl.type='lowpass';fl.frequency.value=240;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.15);g.gain.linearRampToValueAtTime(0,t+d);l.connect(lg);lg.connect(g.gain);o.connect(fl);fl.connect(g);g.connect(c.destination);o.start(t);l.start(t);o.stop(t+d);l.stop(t+d)};
 // sprite render (photo cat, layered: body rows 32+, head rows 0-36)
-function sprite(){const c=cat,Wd=48,Ht=88,sy=cur.sy,top=YB+cur.dy-Ht*sy,fl=c.fl*c.rf;
+function legacySprite(){const c=cat,Wd=48,Ht=88,sy=cur.sy,top=YB+cur.dy-Ht*sy,fl=c.fl*c.rf;
 const off=r=>cur.lean*Math.pow((Ht-1-r)/Ht,2),ear=r=>(tick%230<6&&r<11)?1:0,ho=r=>off(r)+cur.hx+cur.ht*Math.max(0,(36-r)/36)+ear(r),yy=r=>Math.round(top+r*sy);
 X.save();X.translate(Math.round(c.x),0);X.scale(fl*cur.sx,1);
 for(let r=32;r<Ht;r++){const h=yy(r+1)-yy(r);if(h>0)X.drawImage(imgS||skinImg||img,0,r,Wd,1,-24+Math.round(off(r)),yy(r),Wd,h)}
@@ -61,44 +78,33 @@ else if(hI===4){ov(8,3,10,3,'#5b4636');ov(5,5,16,3,'#b77b3f');ov(12,1,3,3,'#fff'
 else if(hI===5){ov(6,7,14,4,'#3c3c45');ov(10,3,6,5,'#3c3c45');ov(12,1,2,3,'#ffd23a')}
 else if(hI===6){ov(8,4,12,3,'#d62f3f');ov(11,1,6,4,'#d62f3f');ov(13,2,2,2,'#fff')}
 X.restore()}
-// Extremidades articuladas: hombros, codos, corvejones y patas con movimiento independiente.
-// Patas orgánicas por capas: segmentos con volumen, articulaciones redondeadas y patas.
-function limbCapsule(ax,ay,bx,by,width,color){
- const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1,nx=-dy/len*width/2,ny=dx/len*width/2;
- X.beginPath();X.moveTo(ax+nx,ay+ny);X.lineTo(bx+nx,by+ny);X.quadraticCurveTo(bx+dx/len*width*.55,by+dy/len*width*.55,bx-nx,by-ny);X.lineTo(ax-nx,ay-ny);X.quadraticCurveTo(ax-dx/len*width*.55,ay-dy/len*width*.55,ax+nx,ay+ny);X.closePath();X.fillStyle=color;X.fill();
- X.beginPath();X.arc(ax,ay,width/2,0,Math.PI*2);X.arc(bx,by,width/2,0,Math.PI*2);X.fill();
+
+const catAtlas=new Image();let atlasReady=false;
+fetch('assets/culogordo_atlas_32.gif.b64?v=10').then(r=>{if(!r.ok)throw new Error('atlas');return r.text()}).then(b64=>{catAtlas.onload=()=>{atlasReady=true};catAtlas.src='data:image/gif;base64,'+b64.trim()}).catch(()=>{});
+function atlasFrame(){
+ const s=cat.state,t=tick;
+ if(s==='walk')return cat.spd>1.2?4+((t/5|0)%2):((t/5|0)%4);
+ if(s==='sleep')return 13;
+ if(s==='knead')return (t/18|0)%2?10:6;
+ if(s==='groom')return 11;
+ if(s==='yawn')return 7;
+ if(s==='stretch')return 12;
+ if(s==='roll')return 14;
+ if(s==='play'||s==='hold')return 15;
+ if(s==='pounce'||s==='swat')return 9;
+ if(s==='crouch'||s==='sniff'||s==='litter'||s==='eat')return 8;
+ if(s==='startle')return 7;
+ return 6;
 }
-function drawLimb(x,anchorY,phase,front,side){
- const st=cat.state,walk=st==='walk',crouch=st==='crouch'||st==='eat'||st==='litter',roll=st==='roll',play=st==='play'||st==='pounce'||st==='swat';
- const stride=walk?Math.sin(phase)*5:roll?Math.sin(tick/4+phase)*7:play?Math.sin(tick/2.5+phase)*5:0;
- const tuck=crouch?5:0,lift=play?Math.max(0,Math.sin(tick/2.5+phase))*3:0;
- const hip={x,y:anchorY},knee={x:x+(front?side:side*2)+stride*.38,y:anchorY+12-tuck-lift};
- const ankle={x:x+stride+(front?-side:side*2),y:anchorY+27-tuck-lift};
- limbCapsule(hip.x,hip.y,knee.x,knee.y,8,'#4a2410');
- limbCapsule(hip.x,hip.y,knee.x,knee.y,5.5,'#d98a45');
- limbCapsule(knee.x,knee.y,ankle.x,ankle.y,7,'#4a2410');
- limbCapsule(knee.x,knee.y,ankle.x,ankle.y,4.8,'#d98a45');
- X.fillStyle='#4a2410';X.beginPath();X.ellipse(ankle.x+side*.8,ankle.y+1,4.2,2.8,0,0,Math.PI*2);X.fill();
- X.fillStyle='#d98a45';X.beginPath();X.ellipse(ankle.x+side*.8,ankle.y,3.2,2,0,0,Math.PI*2);X.fill();
-}
-function limbs(layer){
- const back=layer==='rear',phase=tick/3,base=YB+cur.dy;
- X.save();X.translate(Math.round(cat.x),0);X.scale(cat.fl*cur.sx,1);
- if(back){
-  drawLimb(-14,base-31*cur.sy,phase,false,-1);
-  drawLimb(14,base-31*cur.sy,phase+Math.PI,false,1);
- }else{
-  drawLimb(-8,base-36*cur.sy,phase+Math.PI,true,-1);
-  drawLimb(8,base-36*cur.sy,phase,true,1);
- }
+function sprite(){
+ if(!atlasReady){legacySprite();return}
+ const c=cat,frame=atlasFrame(),col=frame%4,row=Math.floor(frame/4);
+ const bob=c.state==='walk'?-Math.abs(Math.sin(tick/3))*1.4:(c.state==='idle'?Math.sin(tick/14)*.45:0);
+ X.save();X.translate(Math.round(c.x),0);X.scale(c.fl,1);
+ X.drawImage(catAtlas,col*64,row*42.75,64,42.75,-34,YB-43+bob,68,43);
  X.restore();
 }
-function tail(){const c=cat,s=c.state,t=tick;let a0=-.25,cv_=.11,sp=.07,am=.22,th=4;
-if(s==='happy'||s==='knead'){a0=-.9;sp=.14;am=.12}else if(Date.now()<c.ign){a0=-.3;sp=.4;am=.5}else if(s==='startle'){a0=-1.1;am=.05;th=6}else if(s==='sleep'){a0=.35;cv_=-.05;am=.05;sp=.03}else if(s==='eat'||s==='litter'||s==='sniff')a0=-.5;
-let x=c.x+c.fl*18,y=YB-12+cur.dy;const pts=[];
-for(let i=0;i<10;i++){const a=a0-i*cv_+Math.sin(t*sp-i*.5)*am*(i/5);x+=c.fl*Math.cos(a)*3;y+=Math.sin(a)*3;pts.push([x,y])}
-pts.forEach(p=>f('#4a2410',p[0]-th/2-1,p[1]-th/2-1,th+2,th+2));pts.forEach((p,i)=>f(i%3==2?'#b0642a':'#d98a45',p[0]-th/2,p[1]-th/2,th,th))}
-// scene
+// El nuevo modelo ya integra las cuatro patas en cada pose completa del atlas.\nfunction limbs(){}\nfunction tail(){}\n// scene
 const hour=()=>tmode==1?12:tmode==2?23:new Date().getHours(),night=()=>{const h=hour();return h>=21||h<7};
 function scene(n){f('#efe9de',0,0,W,118);f('#e2dccf',0,70,W,48);f(n?'#141a48':'#3d9ee8',28,0,52,9);
 f('#c9772f',28,9,52,2);f('#f6e3b4',28,11,52,4);for(let x=28;x<W;x+=6){f('#f6e3b4',x,15,5,1);f('#e8c98a',x+1,16,3,1)}
@@ -119,11 +125,11 @@ const heart=(x,y)=>HB.forEach((row,j)=>{for(let i=0;i<5;i++)if(row[i]==='1')f('#
 const add=(x,y,k,vy=-.5)=>P.push({x,y,vy,l:50,k});
 const txt=(x,y,t)=>P.push({x,y,vy:-.3,l:60,k:'t',t});
 const say=(e,n=70)=>{cat.emoji=e;cat.bub=n};
-function draw(){const n=night();scene(n);tail();limbs('rear');sprite();limbs('front');front();toyDraw();
+function draw(){const n=night();scene(n);sprite();front();toyDraw();
 P.forEach(p=>{if(p.k==='h')heart(p.x,p.y);else if(p.k==='s'){f('#fff',p.x,p.y-1,1,3);f('#fff',p.x-1,p.y,3,1)}else{X.font='bold 7px monospace';X.fillStyle='#fff';X.strokeStyle='#2a2140';X.lineWidth=2;X.strokeText(p.t||'z',p.x,p.y);X.fillText(p.t||'z',p.x,p.y)}});
 if(n)f('rgba(20,20,90,.35)',0,0,W,H);
 X.font='bold 6px monospace';X.fillStyle='#fff';X.fillText(lab,46,7);
-if(cat.bub>0){const bx=Math.round(cat.x-cat.fl*14-8),by=Math.max(18,Math.round(YB+cur.dy-88*cur.sy-22));f('#2a2140',bx-1,by-1,18,16);f('#fff',bx,by,16,14);f('#2a2140',bx+6,by+14,5,3);f('#fff',bx+7,by+14,3,2);X.font='9px sans-serif';X.fillStyle='#000';X.fillText(cat.emoji,bx+3,by+11)}
+if(cat.bub>0){const bx=Math.round(cat.x-cat.fl*14-8),by=Math.max(18,Math.round(YB-58));f('#2a2140',bx-1,by-1,18,16);f('#fff',bx,by,16,14);f('#2a2140',bx+6,by+14,5,3);f('#fff',bx+7,by+14,3,2);X.font='9px sans-serif';X.fillStyle='#000';X.fillText(cat.emoji,bx+3,by+11)}
 if(brush&&ptr){f('#2a2140',ptr.x-1,ptr.y-1,9,6);f('#c28a4a',ptr.x,ptr.y,7,2);f('#fff',ptr.x,ptr.y+2,7,2)}}
 // pose targets (eased) -> natural movement
 function target(){const c=cat,s=c.state,t=tick,b=Math.sin(t/20),T={sx:1,sy:1+.012*b,lean:0,hx:0,hy:0,ht:0,dy:0,eye:0,mo:0};
@@ -237,7 +243,7 @@ else if(q<.7){c.state='stretch';c.timer=60}else if(q<.78){c.state='roll';c.timer
 else{c.fl=-c.fl;say('👀',50)}}
 function step(){if(!A)return;tick++;const c=cat;if(c.bub>0)c.bub--;
 P=P.filter(p=>{p.y+=p.vy;return--p.l>0});
-if(c.state==='walk'){const g=c.goal,dx=g.x-c.x;if(Math.abs(dx)<=c.spd+.3){c.x=g.x;arrive(g.then)}else{c.x+=Math.sign(dx)*c.spd;c.fl=dx<0?1:-1}}
+if(c.state==='walk'){const g=c.goal,dx=g.x-c.x;if(Math.abs(dx)<=c.spd+.3){c.x=g.x;arrive(g.then)}else{c.x+=Math.sign(dx)*c.spd;c.fl=dx<0?-1:1}}
 else if(TS.includes(c.state)){if(c.state==='flehmen'&&tick%20===0)add(c.x-c.fl*24,YB-88*cur.sy+26,'s',-.2);if(c.state==='knead'&&tick%60===0)purr();
 if(c.state==='eat'&&tick%15===0)beep(300,.05,.06,100);if(c.state==='happy'&&tick%30===0){add(c.x-12,46,'h');if(tick%60===0)purr()}if(--c.timer<=0)finish()}
 else if(c.state==='sleep'){if(tick%40===0)txt(c.x-c.fl*8,YB-88*cur.sy-4,'z')}
