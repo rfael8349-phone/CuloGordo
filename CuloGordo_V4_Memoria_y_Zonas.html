@@ -50,8 +50,10 @@ canvas{width:min(96vw,520px);max-height:54vh;aspect-ratio:80/150;height:auto;ima
 #mapDetails{font:12px/1.5 system-ui,sans-serif;color:#f5e9d8}
 #history{max-height:110px;overflow:auto;margin:7px 0 0;padding-left:18px;font:11px/1.5 system-ui,sans-serif;color:#d9cce9}
 #worldTools button.active{background:linear-gradient(180deg,#7caa7c,#426c58)}
+
+#worldStatus{width:min(96vw,520px);font:600 11px system-ui,sans-serif;color:#d9d0e8;text-align:center;padding:1px 6px 3px;letter-spacing:.2px}
 </style></head><body>
-<div id="topbar"><div id="versionTag">CULOGORDO · MUNDO VIVO</div><div id="clock">☀️ --:--</div></div><canvas id="c"></canvas><div id="place">🏠 Dentro de casa · Patio cerrado</div>
+<div id="topbar"><div id="versionTag">CULOGORDO · MUNDO VIVO</div><div id="clock">☀️ --:--</div></div><canvas id="c"></canvas><div id="place">🏠 Dentro de casa · Patio cerrado</div><div id="worldStatus" aria-live="polite">☀️ Despejado · Casa y patio</div>
 <div id="worldTools"><button id="bMap">📍<br>Localizador</button><button id="bCam">📷<br>Cámara</button><button id="bRecall">💗<br>Llamarlo</button></div>
 <section id="mapPanel" aria-label="Mapa de CuloGordo">
  <div style="display:flex;justify-content:space-between;align-items:center;font:700 13px system-ui,sans-serif;color:#ffe0a6"><span>📍 LOCALIZADOR DE CULOGORDO</span><button id="bCloseMap" style="min-height:28px;padding:4px 9px">Cerrar ✕</button></div>
@@ -63,6 +65,7 @@ canvas{width:min(96vw,520px);max-height:54vh;aspect-ratio:80/150;height:auto;ima
 <div id="bt">
 <button id="bF">🍗<br>Comer</button><button id="bB">✨<br>Peinar</button><button id="bL">🚽<br>Arenero</button><button id="bS">🛏<br>Dormir</button>
 <button id="bR">🔄<br>Girar</button><button id="bO">👃<br>Oler</button><button id="bC">📢<br>CuloGordo</button><button id="bT">🌓<br>Auto</button><button id="bY">🧶<br>Ovillo</button><button id="bW">🎣<br>Caña</button><button id="bP">🐈<br>Color</button><button id="bH">👒<br>Gorro</button><button id="bK">👕<br>Ropa</button><button id="bD">🧸<br>Juguetes</button><button id="bI">🧠<br>IA: sí</button><button id="bQ">🐾<br>Agacharse</button><button id="bG">💗<br>Jugar</button><button id="bDoor">🚪<br>Abrir puerta</button></div>
+<script src="culogordo-world-core.js"></script>
 <script>
 const $=s=>document.querySelector(s),W=80,H=150,cv=$('#c'),X=cv.getContext('2d');cv.width=W;cv.height=H;X.imageSmoothingEnabled=false;
 const f=(c,x,y,w,h)=>{X.fillStyle=c;X.fillRect(Math.round(x),Math.round(y),w,h)};
@@ -272,7 +275,7 @@ P.forEach(p=>{if(p.k==='h')heart(p.x,p.y);else if(p.k==='s'){f('#fff',p.x,p.y-1,
 if(n)f('rgba(20,20,90,.35)',0,0,W,H);
 X.font='bold 6px monospace';X.fillStyle='#fff';X.fillText(lab,46,7);
 if(cat.bub>0){const bx=Math.round(cat.x-cat.fl*14-8),by=Math.max(18,Math.round(YB-58));f('#2a2140',bx-1,by-1,18,16);f('#fff',bx,by,16,14);f('#2a2140',bx+6,by+14,5,3);f('#fff',bx+7,by+14,3,2);X.font='9px sans-serif';X.fillStyle='#000';X.fillText(cat.emoji,bx+3,by+11)}
-if(brush&&ptr){f('#2a2140',ptr.x-1,ptr.y-1,9,6);f('#c28a4a',ptr.x,ptr.y,7,2);f('#fff',ptr.x,ptr.y+2,7,2)}X.restore();}
+if(brush&&ptr){f('#2a2140',ptr.x-1,ptr.y-1,9,6);f('#c28a4a',ptr.x,ptr.y,7,2);f('#fff',ptr.x,ptr.y+2,7,2)}X.restore();if(window.CGCore)CGCore.drawWeather(X,W,H,tick);}
 // pose targets (eased) -> natural movement
 function target(){const c=cat,s=c.state,t=tick,b=Math.sin(t/20),T={sx:1,sy:1+.012*b,lean:0,hx:0,hy:0,ht:0,dy:0,eye:0,mo:0};
 if(s==='idle'||s==='walk'){T.hx=Math.sin(t/110)*1.2+c.lk;T.ht=Math.sin(t/170)*1.5}
@@ -414,6 +417,8 @@ function hud(){HS.forEach((h,i)=>{const v=S[h[1]],e=$('#m'+i);e.style.width=v+'%
 setInterval(()=>{const sl=cat.state==='sleep';S.food-=.35*(sl?.4:1);S.love-=.25;S.clean-=.12;S.litter-=.2;S.energy+=sl?2.2:-.1;
 for(const k in S)S[k]=Math.max(0,Math.min(100,S[k]));hud();ai();
 const h=hour(),d=new Date();lab=(night()?'☾ ':'☀ ')+(tmode?String(h).padStart(2,'0')+':00':d.toTimeString().slice(0,5));$('#clock').textContent=(night()?'🌙 ':'☀️ ')+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});$('#place').textContent=cat.x<doorX-8?'🏠 Dentro de casa · La puerta da al patio':cat.x<doorX+45?'🌿 Patio · jardín de casa':'🏘️ Barrio · explorando';cgRecordLocation();cgMapUpdate()},1000);
+function cgWorldUpdate(){if(!window.CGCore)return;const snap=CGCore.snapshot(cat.x,W),el=$('#worldStatus');if(el)el.textContent=snap.weather.icon+' '+snap.weather.label+' · '+snap.chunk.label+' · '+snap.mode.label}
+setInterval(cgWorldUpdate,1000);cgWorldUpdate();
 // input
 const pos=e=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width*W+cameraX,y:(e.clientY-b.top)/b.height*H}};
 function hitU(p){const sy=cur.sy,top=YB+cur.dy-88*sy,u=Math.floor((p.x-cat.x)*cat.fl/cur.sx+24),v=Math.floor((p.y-top)/sy);
