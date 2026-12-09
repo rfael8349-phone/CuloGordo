@@ -83,18 +83,19 @@ const catAtlas=new Image();let atlasReady=false;
 fetch('assets/culogordo_atlas_32.gif.b64?v=10').then(r=>{if(!r.ok)throw new Error('atlas');return r.text()}).then(b64=>{catAtlas.onload=()=>{atlasReady=true};catAtlas.src='data:image/gif;base64,'+b64.trim()}).catch(()=>{});
 function atlasFrame(){
  const s=cat.state,t=tick;
- if(s==='walk')return cat.spd>1.2?4+((t/5|0)%2):((t/5|0)%4);
- if(s==='sleep')return 13;
- if(s==='knead')return (t/18|0)%2?10:6;
- if(s==='groom')return 11;
+ if(s==='walk')return (t/5|0)%3;
+ if(s==='sleep')return 10;
+ if(s==='knead')return (t/18|0)%2?6:8;
+ if(s==='groom')return 8;
  if(s==='yawn')return 7;
- if(s==='stretch')return 12;
- if(s==='roll')return 14;
- if(s==='play'||s==='hold')return 15;
- if(s==='pounce'||s==='swat')return 9;
- if(s==='crouch'||s==='sniff'||s==='litter'||s==='eat')return 8;
- if(s==='startle')return 7;
- return 6;
+ if(s==='stretch')return 9;
+ if(s==='roll'||s==='hold')return 11;
+ if(s==='play')return 12;
+ if(s==='pounce'||s==='swat')return 13;
+ if(s==='crouch'||s==='sniff'||s==='litter'||s==='eat')return 13;
+ if(s==='startle')return 14;
+ if(s==='happy')return 6;
+ return 15;
 }
 function sprite(){
  if(!atlasReady){legacySprite();return}
