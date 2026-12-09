@@ -51,21 +51,21 @@ canvas{width:min(96vw,520px);max-height:54vh;aspect-ratio:80/150;height:auto;ima
 #history{max-height:110px;overflow:auto;margin:7px 0 0;padding-left:18px;font:11px/1.5 system-ui,sans-serif;color:#d9cce9}
 #worldTools button.active{background:linear-gradient(180deg,#7caa7c,#426c58)}
 
-#worldStatus{width:min(96vw,520px);font:600 11px system-ui,sans-serif;color:#d9d0e8;text-align:center;padding:1px 6px 3px;letter-spacing:.2px}
+#worldStatus{width:min(96vw,520px);font:600 11px system-ui,sans-serif;color:#d9d0e8;text-align:center;padding:1px 6px 3px;letter-spacing:.2px}#districtMap{margin-top:8px;padding:8px;border:1px solid #665b79;border-radius:10px;background:rgba(15,18,35,.72);color:#f5e9d8;font:11px/1.5 system-ui,sans-serif}#districtMap .route{height:8px;border-radius:8px;background:linear-gradient(90deg,#6d9d68,#d4bd8b,#6b8ea4);position:relative;margin:10px 4px 18px}#districtMap .pin{position:absolute;top:-5px;width:7px;height:18px;border-radius:4px;background:#ffe0a6;border:1px solid #4b3b32}#districtMap .pin.current{background:#ff668c;box-shadow:0 0 0 3px #ff668c44}#districtMap .legend{display:flex;justify-content:space-between;gap:4px;color:#c9bfd8;font-size:9px}
 </style></head><body>
 <div id="topbar"><div id="versionTag">CULOGORDO · MUNDO VIVO</div><div id="clock">☀️ --:--</div></div><canvas id="c"></canvas><div id="place">🏠 Dentro de casa · Patio cerrado</div><div id="worldStatus" aria-live="polite">☀️ Despejado · Casa y patio</div>
 <div id="worldTools"><button id="bMap">📍<br>Localizador</button><button id="bCam">📷<br>Cámara</button><button id="bRecall">💗<br>Llamarlo</button><button id="bMode">🐾<br>Mascota</button></div>
 <section id="mapPanel" aria-label="Mapa de CuloGordo">
  <div style="display:flex;justify-content:space-between;align-items:center;font:700 13px system-ui,sans-serif;color:#ffe0a6"><span>📍 LOCALIZADOR DE CULOGORDO</span><button id="bCloseMap" style="min-height:28px;padding:4px 9px">Cerrar ✕</button></div>
  <div id="mapTrack"><span class="mapZone" style="left:3%">CASA</span><span class="mapZone" style="left:16%">PATIO</span><span class="mapZone" style="left:39%">BARRIO</span><span id="mapYou">🏠</span><span id="mapCat">🐈</span></div>
- <div id="mapDetails">Buscando ubicación…</div>
+ <div id="mapDetails">Buscando ubicación…</div><div id="districtMap" aria-label="Mapa del barrio Los Olivos">Preparando el mapa del barrio…</div>
  <div style="font:700 12px system-ui,sans-serif;color:#ffe0a6;margin-top:8px">Últimos lugares visitados</div><ol id="history"></ol>
 </section>
 <div id="hud"></div>
 <div id="bt">
 <button id="bF">🍗<br>Comer</button><button id="bB">✨<br>Peinar</button><button id="bL">🚽<br>Arenero</button><button id="bS">🛏<br>Dormir</button>
 <button id="bR">🔄<br>Girar</button><button id="bO">👃<br>Oler</button><button id="bC">📢<br>CuloGordo</button><button id="bT">🌓<br>Auto</button><button id="bY">🧶<br>Ovillo</button><button id="bW">🎣<br>Caña</button><button id="bP">🐈<br>Color</button><button id="bH">👒<br>Gorro</button><button id="bK">👕<br>Ropa</button><button id="bD">🧸<br>Juguetes</button><button id="bI">🧠<br>IA: sí</button><button id="bQ">🐾<br>Agacharse</button><button id="bG">💗<br>Jugar</button><button id="bDoor">🚪<br>Abrir puerta</button></div>
-<script src="culogordo-world-core.js?v=22"></script>
+<script src="culogordo-world-core.js?v=23"></script>
 <script>
 const $=s=>document.querySelector(s),W=80,H=150,cv=$('#c'),X=cv.getContext('2d');cv.width=W;cv.height=H;X.imageSmoothingEnabled=false;
 const f=(c,x,y,w,h)=>{X.fillStyle=c;X.fillRect(Math.round(x),Math.round(y),w,h)};
@@ -175,7 +175,8 @@ function cgMapUpdate(){
  const marker=$('#mapCat'),you=$('#mapYou'),details=$('#mapDetails');
  if(marker)marker.style.left=pct+'%';
  if(you)you.style.left='8%';
- if(details)details.textContent='CuloGordo está en: '+cgZone()+'. Posición del recorrido: '+Math.round(cat.x)+' / '+worldEnd+'.';
+ if(details){const near=window.CGCore&&CGCore.districtMap?CGCore.districtMap().landmarks.reduce((a,b)=>Math.abs(b.x-cat.x)<Math.abs(a.x-cat.x)?b:a):null;const edge=window.CGCore&&CGCore.boundaryStatus?CGCore.boundaryStatus(cat.x):null;details.textContent='Barrio Los Olivos · '+cgZone()+'. '+(near?'Punto cercano: '+near.name+'. ':'')+(edge?edge.label+'. ':'')+'Posición '+Math.round(cat.x)+' / '+worldEnd+'.'}
+ const panel=$('#districtMap');if(panel&&window.CGCore&&CGCore.districtMap){const map=CGCore.districtMap(),pins=map.landmarks.map(p=>'<span class="pin '+(Math.abs(p.x-cat.x)<180?'current':'')+'" style="left:'+(p.x/map.end*100)+'%" title="'+p.name+'"></span>').join('');const nearest=map.landmarks.slice().sort((a,b)=>Math.abs(a.x-cat.x)-Math.abs(b.x-cat.x)).slice(0,4);panel.innerHTML='<b>🏡 '+map.name+' · Costa del Sol</b><div class="route">'+pins+'</div><div class="legend"><span>Casa</span><span>Villas</span><span>Arroyo</span><span>Tren</span><span>Plaza</span><span>Mirador</span></div><div style="margin-top:7px">Lugares cercanos: '+nearest.map(p=>p.name).join(' · ')+'</div>'}
 }
 function cgToggleMap(force){
  const panel=$('#mapPanel');if(!panel)return;
@@ -229,7 +230,7 @@ function scene(n){
  f('#70452e',doorX-7,37,15,58);f('#d7b27a',doorX-5,39,11,54);
  if(doorOpen){f('#3c281e',doorX-4,40,2,52);f('#c99a5c',doorX-1,41,3,50);f('#e9c88d',doorX+2,43,2,45)}
  else{f('#b77a43',doorX-4,40,9,52);f('#e6bd7e',doorX-3,42,6,47);f('#54351f',doorX+2,65,1,2)}
- for(let x=92;x<end;x+=57){const seed=Math.abs(Math.sin(Math.floor(x/57)*91.7));f('#79533a',x,91,3,24);f(seed>.4?'#347c45':'#477b48',x-6,75,15,20);f(seed>.4?'#55a85b':'#6aa45b',x-3,71,10,16);f('#a4ce72',x+1,78,3,3);if(seed>.62){f('#b87848',x-4,114,10,5);f('#d6a56c',x-3,115,8,3)}if(seed<.18){f('#8b8b91',x+15,110,18,8);f('#d7d4ce',x+17,111,14,5);f('#36383c',x+19,116,3,2);f('#36383c',x+30,116,3,2)}}
+ for(let x=92;x<end;x+=57){const seed=Math.abs(Math.sin(Math.floor(x/57)*91.7)),sway=Math.sin(tick/11+x*.07)*2.1;f('#79533a',x,91,3,24);f(seed>.4?'#347c45':'#477b48',x-6+sway,75,15,20);f(seed>.4?'#55a85b':'#6aa45b',x-3+sway,71,10,16);f('#a4ce72',x+1+sway,78,3,3);if(seed>.62){f('#b87848',x-4,114,10,5);f('#d6a56c',x-3,115,8,3)}if(seed<.18){f('#8b8b91',x+15,110,18,8);f('#d7d4ce',x+17,111,14,5);f('#36383c',x+19,116,3,2);f('#36383c',x+30,116,3,2)}}
  birds.filter(b=>b.x>cameraX-24&&b.x<cameraX+W+24).forEach(b=>{const flap=(tick>>2)&1;f('#3c3942',b.x,30+b.y%16,3,2);f('#f4eee0',b.x+1,29+b.y%16,1,1);f('#3c3942',b.x+(flap?-2:2),28+b.y%16,2,1)});
  // Línea ferroviaria de cercanías: balasto, traviesas, raíles y pasos bajo las vías.
  f(n?'#39404b':'#77766d',start,79,end-start,13);
@@ -247,7 +248,9 @@ function scene(n){
  }
  // Terreno modular: renderiza solo los chunks cercanos a la cámara.
  if(window.CGCore&&CGCore.drawChunks)CGCore.drawChunks(X,cameraX,W,n,tick);
- // Dos arroyos estacionales encajados entre vegetación y pequeños puentes.
+ // Tren de cercanías: recorrido visible y sincronizado con el horario del barrio.
+ if(window.CGCore&&CGCore.trainStatus){const tr=CGCore.trainStatus();if(tr.approaching){const tx=1660+tr.position*360;if(tx>cameraX-100&&tx<cameraX+W+100){f('#28323b',tx-34,66,68,16);f('#d8e0df',tx-31,68,62,11);f('#4e8d9c',tx-29,69,18,7);f('#4e8d9c',tx-7,69,18,7);f('#4e8d9c',tx+15,69,18,7);f('#e6c46f',tx-33,73,3,3);f('#e6c46f',tx+31,73,3,3);f('#343a43',tx-28,82,9,3);f('#343a43',tx+19,82,9,3)}}}
+  // Dos arroyos estacionales encajados entre vegetación y pequeños puentes.
  for(const sx of [1120,3260]){
   if(sx>cameraX-45&&sx<cameraX+W+45){
    f(n?'#625d4e':'#8e8067',sx-19,99,38,49);
@@ -260,7 +263,7 @@ function scene(n){
    f(n?'#a5a08f':'#b5a98f',sx-8,132,5,3);f(n?'#a5a08f':'#b5a98f',sx+9,139,4,2);
   }
  }
- if(n){f('rgba(10,18,48,.38)',start,0,end-start,150);for(let i=0;i<18;i++)f('#fff',start+(i*37)%Math.max(1,end-start),(i*19)%72,1,1)}
+ if(window.CGCore&&CGCore.daylight){const dl=CGCore.daylight();if(dl.phase==='dawn'||dl.phase==='dusk')f('rgba(255,157,99,.15)',start,0,end-start,150);else if(dl.phase==='night')f('rgba(15,20,49,.24)',start,0,end-start,150)}if(n){f('rgba(10,18,48,.38)',start,0,end-start,150);for(let i=0;i<18;i++)f('#fff',start+(i*37)%Math.max(1,end-start),(i*19)%72,1,1)}
 }
 function front(){
 
@@ -462,16 +465,19 @@ function hud(){HS.forEach((h,i)=>{const v=S[h[1]],e=$('#m'+i);e.style.width=v+'%
 setInterval(()=>{const sl=cat.state==='sleep';S.food-=.35*(sl?.4:1);S.love-=.25;S.clean-=.12;S.litter-=.2;S.energy+=sl?2.2:-.1;
 for(const k in S)S[k]=Math.max(0,Math.min(100,S[k]));hud();ai();
 const h=hour(),d=new Date();lab=(night()?'☾ ':'☀ ')+(tmode?String(h).padStart(2,'0')+':00':d.toTimeString().slice(0,5));$('#clock').textContent=(night()?'🌙 ':'☀️ ')+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});$('#place').textContent=cat.x<doorX-8?'🏠 Dentro de casa · La puerta da al patio':cat.x<doorX+45?'🌿 Patio · jardín de casa':'🏘️ Barrio · explorando';cgRecordLocation();cgMapUpdate()},1000);
-function cgWorldUpdate(){if(!window.CGCore)return;const snap=CGCore.snapshot(cat.x,W),el=$('#worldStatus'),mb=$('#bMode');if(el)el.textContent=snap.weather.icon+' '+snap.weather.label+' · '+snap.chunk.label+' · '+snap.mode.label+' · Sector '+snap.chunk.index+' · '+Math.round(cat.x)+' m'+(cat.wetness>5?' · 💧 '+Math.round(cat.wetness)+'%':'');if(mb){mb.innerHTML=snap.mode.id==='companion'?'🐾<br>Mascota':'🎮<br>Aventura';mb.classList.toggle('active',snap.mode.id==='adventure')}}
+function cgWorldUpdate(){if(!window.CGCore)return;const snap=CGCore.snapshot(cat.x,W),el=$('#worldStatus'),mb=$('#bMode'),tr=CGCore.trainStatus(),edge=CGCore.boundaryStatus(cat.x);if(el)el.textContent=snap.weather.icon+' '+snap.weather.label+' · '+snap.chunk.label+' · '+(tr.approaching?'🚆 Tren pasando':tr.active?'🚉 Tren cada 12 min':'🌙 Vía tranquila')+' · '+snap.mode.label+(edge.warning?' · ⚠️ '+edge.label:'')+(cat.wetness>5?' · 💧 '+Math.round(cat.wetness)+'%':'');if(mb){mb.innerHTML=snap.mode.id==='companion'?'🐾<br>Mascota':'🎮<br>Aventura';mb.classList.toggle('active',snap.mode.id==='adventure')}cgMapUpdate()}
+let cgAmbientReady=false,cgLastTrainSlot=-1,cgWindGain=null,cgWaterGain=null;
+function cgStartAmbient(){if(cgAmbientReady)return;const c=ac();if(!c)return;cgAmbientReady=true;const bed=(freq)=>{const o=c.createOscillator(),g=c.createGain(),filter=c.createBiquadFilter();o.type='triangle';o.frequency.value=freq;filter.type='lowpass';filter.frequency.value=freq*2;g.gain.value=0;o.connect(filter);filter.connect(g);g.connect(c.destination);o.start();return g};cgWindGain=bed(82);cgWaterGain=bed(185)}
+function cgAmbientUpdate(){if(!cgAmbientReady||!window.CGCore)return;const c=ac();if(!c)return;const env=CGCore.ambienceAt(cat.x),t=c.currentTime,ramp=(g,v)=>{if(g)g.gain.setTargetAtTime(v,t,.8)};ramp(cgWindGain,env.wind?.012:0);ramp(cgWaterGain,env.water?.008:0);if(env.train.approaching){const slot=Math.floor(env.train.minuteOfDay/12);if(slot!==cgLastTrainSlot){cgLastTrainSlot=slot;const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(58,t);o.frequency.linearRampToValueAtTime(43,t+5);f.type='lowpass';f.frequency.value=170;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.055,t+1);g.gain.linearRampToValueAtTime(.001,t+8);o.connect(f);f.connect(g);g.connect(c.destination);o.start(t);o.stop(t+8);beep(510,.12,.025,-70,.2);beep(390,.14,.02,-50,.42)}}}
 function cgWeatherEffects(){if(!window.CGCore)return;const wet=CGCore.weather().id==='rain',outside=cat.x>doorX+8,terrain=CGCore.terrainAt(cat.x),sheltered=!outside||terrain.chunk.hasPergola||terrain.chunk.hasTunnel;if(wet&&outside&&!sheltered)cat.wetness=Math.min(100,(cat.wetness||0)+1.2);else cat.wetness=Math.max(0,(cat.wetness||0)-(sheltered?1.4:.35));if(cat.wetness>65)S.clean=Math.max(0,S.clean-.035)}
-setInterval(cgWorldUpdate,1000);cgWorldUpdate();
+setInterval(cgWorldUpdate,1000);cgWorldUpdate();setInterval(cgAmbientUpdate,1000);
 setInterval(cgWeatherEffects,1000);
 // input
 const pos=e=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width*W+cameraX,y:(e.clientY-b.top)/b.height*H}};
 function hitU(p){const sy=cur.sy,top=YB+cur.dy-88*sy,u=Math.floor((p.x-cat.x)*cat.fl/cur.sx+24),v=Math.floor((p.y-top)/sy);
 if(!A||u<0||u>=48||v<0||v>=88||!A[(v*48+u)*4+3])return null;return{u,v}}
 function brushAt(p){if(!hitU(p))return;S.clean=Math.min(100,S.clean+1.3);S.love=Math.min(100,S.love+.25);cat.bt=8;if(tick%5===0){add(p.x,p.y,'s',-.3);beep(1200+rnd()*500,.03,.04)}hud()}
-cv.addEventListener('pointerdown',e=>{ac();const p=pos(e);ptr=p;down=true;if(brush){brushAt(p);return}if(wandOn){wand={on:true,fx:p.x,fy:p.y,lx:wand?wand.lx:p.x,ly:wand?wand.ly:p.y,v:0};return}if(ballOn&&!hitU(p)){ball={x:p.x,y:p.y,vx:0,vy:0,held:false,drag:true};return}
+cv.addEventListener('pointerdown',e=>{ac();cgStartAmbient();const p=pos(e);ptr=p;down=true;if(brush){brushAt(p);return}if(wandOn){wand={on:true,fx:p.x,fy:p.y,lx:wand?wand.lx:p.x,ly:wand?wand.ly:p.y,v:0};return}if(ballOn&&!hitU(p)){ball={x:p.x,y:p.y,vx:0,vy:0,held:false,drag:true};return}
 const h=hitU(p);if(h)touch(h,p);else if(p.x>=355&&p.x<=385&&p.y>=65&&p.y<=132){goto(370,'climb',.75)}else if(!['sleep','eat','litter','roll','sniff','flehmen'].includes(cat.state)){cat.lk=p.x<cat.x?-2.5:2.5;setTimeout(()=>cat.lk=0,2000);goto(p.x,null)}});
 cv.addEventListener('pointermove',e=>{ptr=pos(e);if(brush&&down)brushAt(ptr);if(wand&&wand.on){wand.fx=ptr.x;wand.fy=ptr.y}if(ball&&ball.drag){ball.vx=(ptr.x-ball.x)*.7;ball.vy=(ptr.y-ball.y)*.7;ball.x=ptr.x;ball.y=ptr.y}});
 cv.addEventListener('pointerleave',()=>ptr=null);addEventListener('pointerup',()=>{down=false;if(wand)wand.on=false;if(ball)ball.drag=false});
@@ -549,6 +555,7 @@ function cgLittleLife(){
   else {cat.lk=(Math.random()<.5?-1:1)*2;setTimeout(()=>cat.lk=0,1800)}
 }
 setInterval(cgLittleLife,1000);
+let cgBoundaryCalled=false;function cgBoundaryCheck(){if(!window.CGCore)return;const edge=CGCore.boundaryStatus(cat.x);if(edge.returnRequired&&!cgBoundaryCalled){cgBoundaryCalled=true;say('📢',95);callName();if(cat.state==='walk'||cat.state==='idle')goto(CGCore.districtMap().safeBoundary-120,null,1.15);$('#worldStatus').textContent='📢 CuloGordo, ¡vuelve al barrio! El límite está cerca.'}if(cat.x<CGCore.districtMap().safeBoundary-220)cgBoundaryCalled=false}setInterval(cgBoundaryCheck,1000);
 
 buildSkin();hud();setInterval(step,33);
 </script></body></html>
