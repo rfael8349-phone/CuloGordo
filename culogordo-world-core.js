@@ -224,16 +224,23 @@
       const relation=state.catRelations[npc.id]||{meetings:0,affinity:0,lastAt:0};
       out.push({...npc,x:Math.max(npc.homeX-35,Math.min(npc.homeX+35,npc.homeX+roam)),
         activity:!active?'sleep':Math.sin(phase/8)>.55?'groom':'roam',
-        relation:{meetings:relation.meetings||0,affinity:relation.affinity||0,lastAt:relation.lastAt||0}});
+        relation:{meetings:relation.meetings||0,affinity:relation.affinity||0,rivalry:relation.rivalry||0,lastAt:relation.lastAt||0,lastOutcome:relation.lastOutcome||'none'}});
     }
     return out;
   }
-  function recordCatEncounter(id){
+  function recordCatEncounter(id,outcome='friendly'){
     if(typeof id!=='string'||!/^cat-\d+$/.test(id))return null;
-    const rel=state.catRelations[id]||(state.catRelations[id]={meetings:0,affinity:0,lastAt:0});
-    rel.meetings++;rel.affinity=Math.max(-5,Math.min(10,rel.affinity+1));rel.lastAt=now();save();
+    const allowed=['friendly','play','cautious','avoid','hiss'];
+    if(!allowed.includes(outcome))outcome='friendly';
+    const rel=state.catRelations[id]||(state.catRelations[id]={meetings:0,affinity:0,rivalry:0,lastAt:0,lastOutcome:'none'});
+    rel.meetings++;
+    if(outcome==='friendly'||outcome==='play')rel.affinity=Math.min(10,(rel.affinity||0)+(outcome==='play'?2:1));
+    if(outcome==='cautious')rel.affinity=Math.min(10,(rel.affinity||0)+.25);
+    if(outcome==='avoid')rel.affinity=Math.max(-5,(rel.affinity||0)-.25);
+    if(outcome==='hiss'){rel.affinity=Math.max(-5,(rel.affinity||0)-1);rel.rivalry=Math.min(10,(rel.rivalry||0)+2)}
+    rel.lastAt=now();rel.lastOutcome=outcome;save();
     const npc=catNpc(Number(id.slice(4)));
-    return npc?{id:npc.id,name:npc.name,temperament:npc.temperament,meetings:rel.meetings,affinity:rel.affinity}:null;
+    return npc?{id:npc.id,name:npc.name,temperament:npc.temperament,meetings:rel.meetings,affinity:rel.affinity,rivalry:rel.rivalry,lastOutcome:outcome}:null;
   }
 
   function snapshot(x,width){return {mode:modeInfo(),weather:weather(),chunk:currentChunk(x),visibleChunks:visibleChunks(x,width),terrain:terrainAt(x),seed:state.seed,chunkSize:CHUNK_SIZE}}
@@ -241,5 +248,5 @@
   setInterval(tick,15000);
   setInterval(save,30000);
   addEventListener('pagehide',save);
-  window.CGCore={version:'1.4.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,terrainAt,nearestShelter,navigationStep,drawChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,catsNear,recordCatEncounter,save};
+  window.CGCore={version:'1.5.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,terrainAt,nearestShelter,navigationStep,drawChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,catsNear,recordCatEncounter,save};
 })();
