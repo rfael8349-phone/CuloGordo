@@ -230,11 +230,13 @@
       {at:0,x:npc.homeX,activity:'sleep'},
       {at:330,x:npc.homeX,activity:'sleep'},
       {at:360,x:npc.homeX,activity:'groom'},
+      {at:420,x:npc.homeX,activity:'roam'},
       {at:450,x:npc.homeX+npc.routeDirection*npc.territoryRadius*.72,activity:'roam'},
       {at:600,x:npc.favoriteX,activity:'favorite'},
       {at:780,x:npc.homeX-npc.routeDirection*npc.territoryRadius*.48,activity:'rest'},
       {at:960,x:npc.homeX+npc.routeDirection*npc.territoryRadius*.58,activity:'roam'},
-      {at:1200,x:npc.homeX,activity:'return'},
+      {at:1140,x:npc.homeX+npc.routeDirection*npc.territoryRadius*.58,activity:'return'},
+      {at:1200,x:npc.homeX,activity:'sleep'},
       {at:1320,x:npc.homeX,activity:'sleep'},
       {at:1440,x:npc.homeX,activity:'sleep'}
     ];
