@@ -83,10 +83,89 @@
   function currentChunk(x){return chunk(Math.max(0,Math.floor((Number(x)||0)/CHUNK_SIZE)))}
   function setMode(mode){if(MODES.includes(mode)){state.mode=mode;save()}return modeInfo()}
   function modeInfo(){return {id:state.mode,label:MODE_LABELS[state.mode],available:state.mode==='companion'||state.mode==='adventure'}}
-  function snapshot(x,width){return {mode:modeInfo(),weather:weather(),chunk:currentChunk(x),visibleChunks:visibleChunks(x,width),seed:state.seed,chunkSize:CHUNK_SIZE}}
+
+  // Render de sectores deterministas. Cada chunk conserva su identidad al volver a visitarlo.
+  function drawChunks(ctx,cameraX,width,night,tickCount){
+    const visible=visibleChunks(cameraX,width);
+    const c=night?{
+      ground:'#344238',tile:'#5b5c5c',wall:'#b9b7ae',roof:'#795e58',
+      water:'#28596d',waterHi:'#65a6b0',plant:'#376b45',plantHi:'#65965a',
+      pool:'#285c79',poolHi:'#7ebdca',wood:'#70513d',shadow:'#202a31'
+    }:{
+      ground:'#6b9b62',tile:'#d8cbb1',wall:'#fff0d9',roof:'#b96c4b',
+      water:'#65b6c8',waterHi:'#b1e6df',plant:'#397c4b',plantHi:'#77b76a',
+      pool:'#49a9c5',poolHi:'#b8e9e9',wood:'#986844',shadow:'#7c8b72'
+    };
+    const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))};
+    for(const ch of visible){
+      const x=ch.start, mid=x+CHUNK_SIZE/2, r=rng(ch.seed^0x51f15e);
+      // Un pequeño cambio de suelo por sector evita que el barrio sea una tira repetida.
+      rect(x,92,CHUNK_SIZE,58,c.ground);
+      if(ch.kind==='home'||ch.kind==='villa'||ch.kind==='garden'){
+        rect(x+12,105,CHUNK_SIZE-24,43,c.tile);
+        for(let tx=x+18;tx<x+CHUNK_SIZE-12;tx+=18)rect(tx,106,1,40,night?'#77766f':'#c3b59d');
+        const poolX=x+42+Math.floor(r()*95), poolY=99+Math.floor(r()*7);
+        if(ch.hasPool){
+          rect(poolX,poolY,76,23,c.shadow);rect(poolX+2,poolY+2,72,19,c.pool);
+          rect(poolX+6,poolY+4,18,2,c.poolHi);rect(poolX+51,poolY+14,15,2,c.poolHi);
+          rect(poolX+34,poolY+23,4,8,c.wall);
+        }
+        if(ch.hasPergola){
+          const px=x+190;
+          rect(px,78,94,4,c.wood);rect(px+4,82,3,23,c.wood);rect(px+86,82,3,23,c.wood);
+          for(let k=0;k<6;k++)rect(px+7+k*14,79,3,4,c.wall);
+          rect(px+3,104,88,3,c.shadow);
+        }
+        for(let k=0;k<5;k++){
+          const px=x+8+Math.floor(r()*300), py=99+Math.floor(r()*43);
+          rect(px,py,5,7,c.wood);rect(px-3,py-5,11,7,c.plant);rect(px-1,py-7,7,5,c.plantHi);
+        }
+        if(ch.kind==='villa'){
+          const hx=x+18+Math.floor(r()*90);
+          rect(hx,55,90,35,c.shadow);rect(hx-3,51,90,35,c.wall);
+          rect(hx-6,47,96,7,c.roof);rect(hx+12,64,15,13,c.pool);
+          rect(hx+57,64,15,13,c.pool);
+        }
+      }else if(ch.kind==='stream'){
+        rect(x,108,CHUNK_SIZE,39,'#8e8067');rect(x+5,113,CHUNK_SIZE-10,30,c.water);
+        rect(x+15,118,CHUNK_SIZE-30,2,c.waterHi);rect(x+70,132,90,2,c.waterHi);
+        rect(x+105,105,110,7,c.tile);rect(x+105,105,4,12,c.wall);rect(x+211,105,4,12,c.wall);
+        for(let k=0;k<9;k++){const px=x+Math.floor(r()*300),py=111+Math.floor(r()*30);rect(px,py,5,3,c.tile)}
+        for(let k=0;k<8;k++){const px=x+Math.floor(r()*310);rect(px,96+Math.floor(r()*48),5,8,c.plant)}
+      }else if(ch.kind==='railway'||ch.kind==='tunnel'){
+        rect(x,78,CHUNK_SIZE,15,c.shadow);rect(x,81,CHUNK_SIZE,2,c.tile);rect(x,88,CHUNK_SIZE,2,c.tile);
+        for(let tx=x;tx<x+CHUNK_SIZE;tx+=18)rect(tx,80,4,10,c.wood);
+        if(ch.kind==='tunnel'){
+          const tx=mid-52;
+          rect(tx,69,104,42,c.wall);rect(tx+12,82,80,30,c.shadow);
+          rect(tx+20,91,64,24,'#17202a');
+          rect(tx+7,105,90,5,c.tile);
+        }
+      }else if(ch.kind==='plaza'){
+        rect(x,96,CHUNK_SIZE,54,c.tile);
+        for(let tx=x+8;tx<x+CHUNK_SIZE;tx+=24)rect(tx,98,1,50,night?'#77766f':'#b8aa91');
+        for(let ty=108;ty<150;ty+=16)rect(x,ty,CHUNK_SIZE,1,night?'#77766f':'#b8aa91');
+        rect(mid-3,82,6,24,c.wood);rect(mid-18,77,36,8,c.plant);rect(mid-13,72,26,8,c.plantHi);
+        rect(mid+32,106,28,16,c.wood);rect(mid+35,109,22,10,c.wall);
+      }else{
+        rect(x,111,CHUNK_SIZE,39,c.tile);
+        for(let tx=x+10;tx<x+CHUNK_SIZE;tx+=32)rect(tx,113,1,35,night?'#77766f':'#b8aa91');
+        for(let k=0;k<7;k++){const px=x+Math.floor(r()*300);rect(px,101,4,12,c.wood);rect(px-5,94,14,10,c.plant);rect(px-2,90,9,8,c.plantHi)}
+      }
+      // Identificador visual discreto para depuración y navegación del mundo.
+      rect(x+4,145,Math.min(18,CHUNK_SIZE-8),2,night?'#d2c7a8':'#fff0d9');
+    }
+  }
+  function terrainAt(x){
+    const ch=currentChunk(x);
+    return {chunk:ch,localX:Math.max(0,Math.min(CHUNK_SIZE,(Number(x)||0)-ch.start)),groundY:132,walkable:true,landmarks:{
+      pool:ch.hasPool,pergola:ch.hasPergola,stream:ch.hasStream,railway:ch.hasRailway,tunnel:ch.hasTunnel,bridge:ch.hasBridge
+    }};
+  }
+  function snapshot(x,width){return {mode:modeInfo(),weather:weather(),chunk:currentChunk(x),visibleChunks:visibleChunks(x,width),terrain:terrainAt(x),seed:state.seed,chunkSize:CHUNK_SIZE}}
   function forceWeather(){const i=(WEATHER.indexOf(state.weather)+1)%WEATHER.length;transitionWeather(WEATHER[i]);return weather()}
   setInterval(tick,15000);
   setInterval(save,30000);
   addEventListener('pagehide',save);
-  window.CGCore={version:'1.0.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,save};
+  window.CGCore={version:'1.1.0',chunkSize:CHUNK_SIZE,chunk,currentChunk,visibleChunks,terrainAt,drawChunks,weather,modeInfo,setMode,snapshot,drawWeather,forceWeather,save};
 })();
