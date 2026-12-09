@@ -108,6 +108,10 @@ function sprite(){
  const bob=c.state==='walk'?-Math.abs(Math.sin(tick/3))*1.4:(c.state==='idle'?Math.sin(tick/14)*.45:0);
  X.save();X.translate(Math.round(c.x),0);X.scale(c.fl,1);
  X.drawImage(catAtlas,col*64,row*42.75,64,42.75,-34,YB-43+bob,68,43);
+ // Grano de pelaje: pequeñas hebras pixeladas, contenidas en el volumen del torso.
+ X.save();X.beginPath();X.ellipse(-3,YB-20+bob,20,10,0,0,Math.PI*2);X.clip();
+ for(let i=0;i<34;i++){const px=Math.sin(i*17.13)*15,py=Math.cos(i*8.71)*7;f(i%3===0?'#ffe0a2':i%3===1?'#9c572d':'#d18a48',px-0.45,YB-20+bob+py,1,1)}
+ X.restore();
  X.restore();
 }
 // El nuevo modelo ya integra las cuatro patas en cada pose completa del atlas.\nfunction limbs(){}\nfunction tail(){}\n// scene
@@ -242,7 +246,7 @@ const w=wand&&wand.on;if(w){const dy=wand.fy+8-wand.ly,dx=wand.fx-wand.lx;wand.l
 const tg=w?wand.lx:(ball&&!ball.held?ball.x:null);if(tg===null||!aiOn||!['idle','walk','happy'].includes(c.state))return;
 const ty=w?wand.ly:ball.y,mv=w?wand.v>3:Math.abs(ball.vx)+Math.abs(ball.vy)>.4;
 c.lk=Math.max(-3,Math.min(3,(tg-c.x)/5))*c.fl;
-if(tick%8===0&&(mv||Math.abs(tg-c.x)>14)){c.goal={x:Math.max(28,Math.min(50,tg)),then:null};c.spd=mv?1.5:.8;c.state='walk'}
+if(tick%8===0&&(mv||Math.abs(tg-c.x)>14)){c.goal={x:Math.max(12,Math.min(worldEnd-12,tg)),then:null};c.spd=mv?1.5:.8;c.state='walk'}
 if(Math.abs(tg-c.x)<13&&ty>(w?60:112)&&(mv||rnd()<.02)&&tick-c.lastPounce>50){c.lastPounce=tick;c.state='pounce';c.timer=22;chirp()}}
 function toyDraw(){if(ball){const x=Math.round(ball.x),y=Math.round(ball.y),cols=[["#e0384e","#ff8fa0","#a31d33"],["#3d9ee8","#bdeaff","#174f8a"],["#e8c34a","#fff0a0","#9a6b16"],["#7b49b5","#d8b5ff","#45236e"],["#55a85b","#b8ef9b","#27632d"]][toyI];f("#4a2410",x-4,y-4,8,8);f(cols[0],x-3,y-3,6,6);f(cols[1],x-2,y-2,3,1);f(cols[2],x-1,y+1,3,1);f(cols[1],x+1,y-1,1,3)
 if(wand&&wand.on){for(let i=0;i<12;i++)f('#8a5a2a',wand.fx+i*.7,wand.fy-i*1.6,2,2);for(let i=0;i<=8;i++){const t=i/8;f('#fff',wand.fx+(wand.lx-wand.fx)*t,wand.fy+(wand.ly-wand.fy)*t+Math.sin(t*Math.PI)*4,1,1)}f('#ff5a7a',wand.lx-2,wand.ly,5,3);f('#ffd23a',wand.lx-1,wand.ly-2,3,2)}}}
@@ -300,7 +304,7 @@ $('#bT').onclick=e=>{tmode=(tmode+1)%3;e.currentTarget.innerHTML='🌓<br>'+['Au
 $('#bR').onclick=()=>{ac();if(['sleep','eat','litter','sniff','flehmen'].includes(cat.state))return;cat.state='roll';cat.timer=70};
 $('#bQ').onclick=()=>{ac();if(['sleep','eat','litter','sniff','flehmen'].includes(cat.state))return;cat.state=cat.state==='crouch'?'idle':'crouch';cat.timer=cat.state==='crouch'?115:0;purr(.35)};
 $('#bG').onclick=()=>{ac();if(['sleep','eat','litter','sniff','flehmen'].includes(cat.state))return;cat.state='play';cat.timer=145;cat.lastTouch=Date.now();say('😻',80);chirp();S.energy=Math.max(0,S.energy-2)};
-$('#bO').onclick=smell;$('#bC').onclick=callName;\n$('#bDoor').onclick=()=>{ac();doorOpen=!doorOpen;$('#bDoor').innerHTML=doorOpen?'🔒<br>Cerrar puerta':'🚪<br>Abrir puerta';$('#bDoor').classList.toggle('on',doorOpen);say(doorOpen?'😻':'😺',55);if(doorOpen){trill();if(cat.x>doorX-18)goto(doorX+20,null,1.1)}else purr(.35)};
+$('#bO').onclick=smell;$('#bC').onclick=callName;\n$('#bDoor').onclick=()=>{ac();doorOpen=!doorOpen;$('#bDoor').innerHTML=doorOpen?'🔒<br>Cerrar puerta':'🚪<br>Abrir puerta';$('#bDoor').classList.toggle('on',doorOpen);say(doorOpen?'😻':'😺',55);if(doorOpen){trill();goto(doorX+22,null,1.1)}else purr(.35)};
 $('#bY').onclick=e=>{ballOn=!ballOn;wandOn=false;wand=null;if(!ballOn)ball=null;$('#bW').classList.remove('on');e.currentTarget.classList.toggle('on',ballOn);if(ballOn){ac();say('🧶',70);chirp()}};
 $('#bW').onclick=e=>{wandOn=!wandOn;ballOn=false;ball=null;$('#bY').classList.remove('on');if(!wandOn)wand=null;e.currentTarget.classList.toggle('on',wandOn);if(wandOn){ac();say('👀',70)}};
 $('#bP').onclick=()=>{ac();skinI=(skinI+1)%8;buildSkin();say(["😺","🧡","🩶","🤍","🐈‍⬛","🐈","😻","🐯"][skinI],65);chirp()};
