@@ -229,7 +229,7 @@
     return out;
   }
   function recordCatEncounter(id){
-    if(typeof id!=='string'||!/^cat-\\d+$/.test(id))return null;
+    if(typeof id!=='string'||!/^cat-\d+$/.test(id))return null;
     const rel=state.catRelations[id]||(state.catRelations[id]={meetings:0,affinity:0,lastAt:0});
     rel.meetings++;rel.affinity=Math.max(-5,Math.min(10,rel.affinity+1));rel.lastAt=now();save();
     const npc=catNpc(Number(id.slice(4)));
