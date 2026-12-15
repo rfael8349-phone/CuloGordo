@@ -65,7 +65,7 @@ canvas{width:min(96vw,520px);max-height:54vh;aspect-ratio:80/150;height:auto;ima
 <div id="bt">
 <button id="bF">🍗<br>Comer</button><button id="bB">✨<br>Peinar</button><button id="bL">🚽<br>Arenero</button><button id="bS">🛏<br>Dormir</button>
 <button id="bR">🔄<br>Girar</button><button id="bO">👃<br>Oler</button><button id="bC">📢<br>CuloGordo</button><button id="bT">🌓<br>Auto</button><button id="bY">🧶<br>Ovillo</button><button id="bW">🎣<br>Caña</button><button id="bP">🐈<br>Color</button><button id="bH">👒<br>Gorro</button><button id="bK">👕<br>Ropa</button><button id="bD">🧸<br>Juguetes</button><button id="bI">🧠<br>IA: sí</button><button id="bQ">🐾<br>Agacharse</button><button id="bG">💗<br>Jugar</button><button id="bDoor">🚪<br>Abrir puerta</button></div>
-<script src="culogordo-world-core.js?v=23"></script>
+<script src="culogordo-world-core.js?v=23"></script>\n<script src="culogordo-cat-sprites.js?v=1"></script>
 <script>
 const $=s=>document.querySelector(s),W=80,H=150,cv=$('#c'),X=cv.getContext('2d');cv.width=W;cv.height=H;X.imageSmoothingEnabled=false;
 const f=(c,x,y,w,h)=>{X.fillStyle=c;X.fillRect(Math.round(x),Math.round(y),w,h)};
@@ -107,27 +107,13 @@ else if(hI===5){ov(6,7,14,4,'#3c3c45');ov(10,3,6,5,'#3c3c45');ov(12,1,2,3,'#ffd2
 else if(hI===6){ov(8,4,12,3,'#d62f3f');ov(11,1,6,4,'#d62f3f');ov(13,2,2,2,'#fff')}
 X.restore()}
 
-const catAtlas=new Image();let atlasReady=false;
-fetch('assets/culogordo_atlas_32.gif.b64?v=10').then(r=>{if(!r.ok)throw new Error('atlas');return r.text()}).then(b64=>{catAtlas.onload=()=>{atlasReady=true};catAtlas.src='data:image/gif;base64,'+b64.trim()}).catch(()=>{});
-function atlasFrame(){
- const s=cat.state,t=tick;
- if(s==='walk')return (t/5|0)%3;
- if(s==='sleep')return 10;
- if(s==='knead')return (t/18|0)%2?6:8;
- if(s==='groom')return 8;
- if(s==='yawn')return 7;
- if(s==='stretch')return 9;
- if(s==='roll'||s==='hold')return 11;
- if(s==='play')return 12;
- if(s==='pounce'||s==='swat')return 13;
- if(s==='crouch'||s==='sniff'||s==='litter'||s==='eat')return 13;
- if(s==='startle')return 14;
- if(s==='happy')return 6;
- return 15;
-}
+const cgSpriteAtlas=new CuloGordoSprite({
+ src:'assets/culogordo_atlas_4x4.png',
+ onError:()=>console.warn('Atlas de CuloGordo no disponible; se usa el renderizador anterior.')
+});
 function fallbackCat(){
  const x=Math.round(cat.x),y=YB;
- // Silueta provisional: siempre visible aunque fallen los archivos de imagen.
+ // Respaldo: silueta provisional si el atlas no carga.
  f('#38251d',x-17,y-5,34,5);f('#38251d',x-14,y-13,28,12);
  f('#c97835',x-16,y-22,31,17);f('#e69a4d',x-13,y-25,25,12);
  f('#c97835',x-12,y-36,24,18);f('#e69a4d',x-9,y-33,19,13);
@@ -138,16 +124,18 @@ function fallbackCat(){
  f('#e69a4d',x-18,y-18,5,4);f('#c97835',x-22,y-22,5,4);
 }
 function sprite(){
- if(!atlasReady){if(A)legacySprite();else fallbackCat();return}
- const c=cat,frame=atlasFrame(),col=frame%4,row=Math.floor(frame/4);
- const bob=c.state==='walk'?-Math.abs(Math.sin(tick/3))*1.4:(c.state==='idle'?Math.sin(tick/14)*.45:0);
- X.save();X.translate(Math.round(c.x),0);X.scale(c.fl,1);
- X.drawImage(catAtlas,col*64,row*42.75,64,42.75,-34,YB-43+bob,68,43);
- // Grano de pelaje: pequeñas hebras pixeladas, contenidas en el volumen del torso.
- X.save();X.beginPath();X.ellipse(-3,YB-20+bob,20,10,0,0,Math.PI*2);X.clip();
- for(let i=0;i<34;i++){const px=Math.sin(i*17.13)*15,py=Math.cos(i*8.71)*7;f(i%3===0?'#ffe0a2':i%3===1?'#9c572d':'#d18a48',px-0.45,YB-20+bob+py,1,1)}
- X.restore();
- X.restore();
+ if(!cgSpriteAtlas.loaded){if(A)legacySprite();else fallbackCat();return}
+ const c=cat,s=c.state;
+ let action='idle';
+ if(s==='walk')action=c.fl<0?'walk-left':'walk-right';
+ else if(s==='sleep'||s==='knead')action='sleep';
+ else if(s==='groom')action='groom';
+ else if(s==='pounce'||s==='swat'||s==='crouch'||s==='sniff'||s==='litter'||s==='eat')action='pounce';
+ else if(s==='startle'||s==='climb'||s==='perch')action='jump';
+ cgSpriteAtlas.setAction(action);
+ cgSpriteAtlas.update(33);
+ const bob=(s==='walk'?-Math.abs(Math.sin(tick/3))*1.2:(s==='idle'?Math.sin(tick/14)*.4:0));
+ cgSpriteAtlas.draw(X,Math.round(c.x)-34,YB-64+bob,68,68);
 }
 // El nuevo modelo ya integra las cuatro patas en cada pose completa del atlas.
 function limbs(){}
