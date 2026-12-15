@@ -32,7 +32,7 @@ Los colores exactos deben calibrarse con las fotografías originales porque la i
 - Animaciones de cola y orejas deben poder ejecutarse de forma independiente cuando el atlas final esté preparado.
 
 ## Hoja conceptual
-`assets/culogordo-real-cat-concept.png` es una hoja conceptual generada para explorar poses y expresiones. **No es todavía un atlas de producción**: el fondo no es transparente y las celdas no tienen una cuadrícula uniforme. No debe conectarse al renderizador como spritesheet sin separar y limpiar cada pose.
+Se generó una hoja conceptual de 16-bit para explorar poses y expresiones. Está disponible como archivo adjunto de esta conversación. **No es todavía un atlas de producción**: el fondo no es transparente y las celdas no tienen una cuadrícula uniforme. No debe conectarse al renderizador como spritesheet sin separar y limpiar cada pose.
 
 ## Integración técnica prevista
 El juego actual dibuja el gato en un canvas de 80×150 con primitivas y un atlas anterior embebido en `index.html`. La integración segura debe hacerse en una capa separada:
@@ -46,4 +46,4 @@ El juego actual dibuja el gato en un canvas de 80×150 con primitivas y un atlas
 - No se ha modificado `main` ni `v2-mascota-viva`.
 - No se ha hecho merge ni despliegue.
 - Las fotografías originales permanecen intactas.
-- La hoja incluida es referencia visual; no se presenta como animación funcional terminada.
+- La hoja conceptual es referencia visual; no se presenta como animación funcional terminada.
